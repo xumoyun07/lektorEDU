@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, type ResultItem, type Scores } from '../api.ts';
 import { useI18n } from '../App.tsx';
+import { ScoreScale, ScoreValue } from '../components/Score.tsx';
 
 const INDIVIDUAL: Array<[keyof Scores, string]> = [
   ['reading', 'skill.reading'],
@@ -15,29 +16,6 @@ const INTEGRATED: Array<[keyof Scores, string]> = [
   ['conversation', 'skill.conversation'],
   ['production', 'skill.production'],
 ];
-
-function Gauge({ value, caption }: { value: number; caption: string }) {
-  const pct = Math.min(1, Math.max(0, (value - 10) / 150));
-  const radius = 74;
-  const circumference = Math.PI * radius;
-  return (
-    <div className="gauge">
-      <svg width="190" height="110" viewBox="0 0 190 110" role="img" aria-label={caption}>
-        <path d="M 21 100 A 74 74 0 0 1 169 100" fill="none" stroke="var(--surface-2)" strokeWidth="14" strokeLinecap="round" />
-        <path
-          d="M 21 100 A 74 74 0 0 1 169 100"
-          fill="none"
-          stroke="var(--accent)"
-          strokeWidth="14"
-          strokeLinecap="round"
-          strokeDasharray={pct * circumference + ' ' + circumference}
-        />
-      </svg>
-      <div className="gauge-value" style={{ marginTop: -34 }}>{value}</div>
-      <div className="tiny muted">{caption}</div>
-    </div>
-  );
-}
 
 function Bar({ label, value, integrated }: { label: string; value: number; integrated?: boolean }) {
   const pct = Math.min(100, Math.max(0, ((value - 10) / 150) * 100));
@@ -145,10 +123,10 @@ export function ResultScreen() {
     if (failed || slow) {
       return (
         <main className="center">
-          <div className="card" style={{ textAlign: 'center' }}>
-            <h2>{t(failed ? 'result.failedTitle' : 'result.slowTitle')}</h2>
+          <div className="card">
+            <h1>{t(failed ? 'result.failedTitle' : 'result.slowTitle')}</h1>
             <p className="muted small" style={{ marginTop: 10 }}>{t(failed ? 'result.failedBody' : 'result.slowBody')}</p>
-            <div className="row" style={{ justifyContent: 'center', marginTop: 18 }}>
+            <div className="row" style={{ marginTop: 18 }}>
               <button className="btn" type="button" onClick={retryScoring}>
                 {t(failed ? 'result.retry' : 'result.checkAgain')}
               </button>
@@ -159,8 +137,8 @@ export function ResultScreen() {
     }
     return (
       <main className="center">
-        <div className="card" style={{ textAlign: 'center', minHeight: 260, display: 'grid', alignContent: 'center' }}>
-          <h2>{scoring ? t('result.scoring') : t('result.almost')}</h2>
+        <div className="card result-state" aria-busy="true">
+          <h1>{scoring ? t('result.scoring') : t('result.almost')}</h1>
           <p className="muted small" style={{ marginTop: 10 }}>{t('result.scoringBody')}</p>
           <div className="progress indeterminate" style={{ marginTop: 18 }}><span /></div>
         </div>
@@ -172,18 +150,17 @@ export function ResultScreen() {
 
   return (
     <main>
-      <section className="card" style={{ textAlign: 'center' }}>
-        <p className="tiny muted">{t('result.estimate')}</p>
+      <section className="card score-card">
+        <p className="kicker">{t('result.estimate')}</p>
         <div className="reveal" style={{ ['--i' as string]: 0 }}>
-          <Gauge value={scores.overall} caption={t('result.outOf')} />
+          <ScoreValue value={scores.overall} unit={t('result.outOf')} />
+          <ScoreScale value={scores.overall} label={t('result.scale')} />
         </div>
-        <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
+        <div className="row score-meta">
           <span className="pill">{items.length} {t('result.answered')}</span>
           <span className="pill">{total.toFixed(0)} {t('result.of')} {items.length * 10} {t('result.points')}</span>
         </div>
-        <div className="notice" style={{ marginTop: 20, textAlign: 'left' }}>
-          {t('result.disclosure')}
-        </div>
+        <p className="result-disclosure">{t('result.disclosure')}</p>
       </section>
 
       <section className="card">
@@ -210,11 +187,9 @@ export function ResultScreen() {
         <h2 style={{ marginBottom: 14 }}>{t('result.shareTitle')}</h2>
         {slug ? (
           <div className="row">
-            <code className="small" style={{ background: 'var(--surface-2)', padding: '10px 14px', borderRadius: 10, wordBreak: 'break-all' }}>
-              {window.location.origin}/s/{slug}
-            </code>
+            <code className="share-link">{window.location.origin}/s/{slug}</code>
             <button className="btn secondary" type="button" onClick={share}>{t('result.copy')}</button>
-            <button className="btn ghost" type="button" onClick={revoke}>{t('result.revoke')}</button>
+            <button className="btn ghost danger-text" type="button" onClick={revoke}>{t('result.revoke')}</button>
           </div>
         ) : (
           <div className="row">
@@ -255,7 +230,7 @@ export function ResultScreen() {
                   />
                 )}
                 <div className="tiny muted">
-                  {item.type.replace(/_/g, ' ')} - {item.cefr}
+                  {item.type.replace(/_/g, ' ')} · {item.cefr}
                   {typeof (item.response as { text?: string }).text === 'string' && (item.response as { text: string }).text
                     ? ' - ' + (item.response as { text: string }).text.slice(0, 80)
                     : ''}
@@ -267,8 +242,8 @@ export function ResultScreen() {
         </ul>
       </section>
 
-      <p style={{ textAlign: 'center', marginTop: 20 }}>
-        <Link className="btn secondary" to="/app">{t('result.back')}</Link>
+      <p style={{ marginTop: 20 }}>
+        <Link className="text-link" to="/app">{t('result.back')}</Link>
       </p>
     </main>
   );

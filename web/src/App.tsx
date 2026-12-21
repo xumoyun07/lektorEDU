@@ -16,6 +16,7 @@ import { ForgotScreen, ResetScreen } from './screens/Password.tsx';
 import { LandingScreen } from './screens/Landing.tsx';
 import { HelpScreen } from './screens/Help.tsx';
 import { LegalScreen } from './screens/Legal.tsx';
+import { IconHelp, IconList, IconPlus, IconSettings, IconShield } from './icons.tsx';
 
 type Session = {
   user: User | null;
@@ -69,9 +70,8 @@ function AccountBar() {
   const navigate = useNavigate();
   if (!user) return null;
   return (
-    <div className="row">
+    <div className="account-bar">
       <LanguageButton />
-      <span className="tiny muted">{user.email}</span>
       <button
         className="btn ghost"
         onClick={async () => {
@@ -88,32 +88,63 @@ function AccountBar() {
 
 function Guard({ children }: { children: ReactNode }) {
   const { user, loading } = useSession();
-  if (loading) return <p className="muted">Loading...</p>;
+  if (loading) {
+    return (
+      <main aria-busy="true">
+        <div className="card">
+          <div className="skeleton" style={{ width: 180, height: 30 }} />
+          <div className="skeleton" style={{ width: '70%', height: 14, marginTop: 18 }} />
+          <div className="skeleton" style={{ width: '45%', height: 14, marginTop: 8 }} />
+        </div>
+      </main>
+    );
+  }
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
+}
+
+function navItems(t: (key: string) => string, isAdmin: boolean) {
+  return [
+    { to: '/app', label: t('nav.runs'), icon: IconList },
+    { to: '/start', label: t('nav.newRun'), icon: IconPlus },
+    { to: '/help', label: t('nav.help'), icon: IconHelp },
+    { to: '/settings', label: t('nav.settings'), icon: IconSettings },
+    ...(isAdmin ? [{ to: '/admin', label: t('nav.admin'), icon: IconShield }] : []),
+  ];
 }
 
 function Sidebar() {
   const { user } = useSession();
   const { t } = useI18n();
-  const link = (to: string, label: string) => (
-    <NavLink to={to} className={({ isActive }) => (isActive ? 'active' : '')} end={to === '/app'}>
-      {label}
-    </NavLink>
-  );
   return (
     <aside className="sidebar" aria-label="Main">
-      {link('/app', t('nav.runs'))}
-      {link('/start', t('nav.newRun'))}
-      {link('/help', t('nav.help'))}
-      {link('/settings', t('nav.settings'))}
-      {user?.role === 'admin' && link('/admin', t('nav.admin'))}
+      {navItems(t, user?.role === 'admin').map(item => (
+        <NavLink key={item.to} to={item.to} end={item.to === '/app'} className={({ isActive }) => (isActive ? 'active' : '')}>
+          <item.icon />
+          {item.label}
+        </NavLink>
+      ))}
       <div className="sidebar-foot">
         lektor EDU
         <br />
         {t('nav.footer')}
       </div>
     </aside>
+  );
+}
+
+function BottomNav() {
+  const { user } = useSession();
+  const { t } = useI18n();
+  return (
+    <nav className="bottom-nav" aria-label="Primary">
+      {navItems(t, user?.role === 'admin').map(item => (
+        <NavLink key={item.to} to={item.to} end={item.to === '/app'} className={({ isActive }) => (isActive ? 'active' : '')}>
+          <item.icon />
+          <span>{item.label}</span>
+        </NavLink>
+      ))}
+    </nav>
   );
 }
 
@@ -132,6 +163,7 @@ function AppShell() {
           <Outlet />
         </div>
       </div>
+      <BottomNav />
     </div>
   );
 }

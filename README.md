@@ -4,6 +4,8 @@ A free, self-administered English test: 25 adaptive questions across the 19 item
 reference format, a score from 10 to 160 with eight subscores, and a public link you can share.
 No paywall, no proctoring, no sign-up wall for the practice run you already paid nothing for.
 
+Live: https://lektor-edu.oilaviy-gazna.workers.dev · Design system: `DESIGN.md` · UI audit: `replica/balash-audit.md` · Deploy notes: `replica/deploy.md`
+
 Built as a clean-room clone of the *flow*, never the content: the item bank is ours, the brand is
 ours, and the result says out loud that it is practice, not a certificate.
 
@@ -12,8 +14,9 @@ ours, and the result says out loud that it is practice, not a certificate.
 ```bash
 npm install
 npm run db:up        # Postgres 16 in Docker on localhost:55432
-npm run db:migrate   # replica/schema.sql -> 10 tables (destructive: dev only)
-npm run db:seed      # 39 published items across all 19 types
+npm run db:migrate   # replica/schema.sql -> 13 tables (destructive: dev only)
+npm run db:seed      # 317 published items across all 19 types (from server/src/seed-bank.json)
+npm run db:schema    # apply schema.sql to a fresh database without dropping anything
 npm run api          # API on http://localhost:5555
 npm run web          # SPA on http://127.0.0.1:5173
 ```

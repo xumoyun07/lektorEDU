@@ -142,7 +142,7 @@ export function HelpScreen() {
       </section>
 
       <footer className="landing-footer">
-        <span>lektor EDU - <Link to="/legal/terms">Terms</Link> - <Link to="/legal/privacy">Privacy</Link></span>
+        <span>lektor EDU - <Link to="/legal/terms">{t('legal.terms')}</Link> - <Link to="/legal/privacy">{t('legal.privacy')}</Link></span>
         <span>Not affiliated with, endorsed by, or connected to Duolingo.</span>
       </footer>
     </div>

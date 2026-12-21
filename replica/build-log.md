@@ -377,3 +377,15 @@ Cloudflare Worker Free (static SPA + /api proxy + 10-minute cron keep-warm) -> R
 - Live verified: health db:true / engine=model; browser signup -> /app; POST /api/attempts 201; full 25-answer
   run scored 95 with result, share, public match, revoke 204 -> 404; PWA manifest/sw/icons 200. Test users removed.
 - Added tests/live-check.mjs and tests/live-run.mjs for repeating the live verification.
+## M21 - full web-balash audit and redesign (2026-12-21)
+
+- Installed the web-balash design-system skill (`~/.dsh/skills/web-balash-design-system`); wrote
+  `replica/balash-audit.md` from live before screenshots and a full rule/screen pass.
+- Reworked tokens/components: one accent, flat cards, 400/600 UI + serif display, radii 8/12/18, neutral
+  notices, blue focus, score scale, password checklist, icons, bottom nav, modal, spinner, left-to-right shimmer.
+- Rewrote landing, auth, home, result, share, certificate, settings, setup and adjusted verify/password/help/admin.
+- Restored `.env` to the local Docker Postgres after tests showed the Neon env made spawned helpers target
+  production; the Neon snapshot stays at `Z:\training\.lektor-env-neon` and in Render.
+- Tests: tsc 0; smoke, auth 22, retention 7, new-kinds 12, robustness 7, llm-stub 10, pwa-a11y 15/15; build
+  395.29 KB (120.45 gzip). Live deploy verified with live-check; test user removed. After screenshots incl. blur
+  checks are in `replica/balash-audit/after/`.

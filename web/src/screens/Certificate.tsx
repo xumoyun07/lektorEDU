@@ -93,11 +93,11 @@ export function PublicCertificateScreen() {
     api.publicCertificate(slug).then(r => setData(r.certificate)).catch(() => setMissing(true));
   }, [slug]);
 
-  if (missing) return <main className="center"><p className="error">{t('share.certMissing')}</p></main>;
-  if (!data) return <main><div className="certificate" style={{ minHeight: 640 }} aria-busy="true"><div className="skeleton" style={{ minHeight: 600, height: '100%' }} /></div></main>;
+  if (missing) return <main className="cert-page"><p className="error">{t('share.certMissing')}</p></main>;
+  if (!data) return <main className="cert-page"><div className="certificate" style={{ minHeight: 640 }} aria-busy="true"><div className="skeleton" style={{ minHeight: 600, height: '100%' }} /></div></main>;
 
   return (
-    <main>
+    <main className="cert-page">
       <div className="no-print row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
         <Link className="btn secondary" to={'/s/' + slug}>{t('cert.back')}</Link>
         <div className="row">

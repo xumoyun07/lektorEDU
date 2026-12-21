@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.ts';
 import { useI18n } from '../App.tsx';
+import { IconCheck } from '../icons.tsx';
 
 const RULES = ['setup.r1', 'setup.r2', 'setup.r3', 'setup.r4'];
 
@@ -67,19 +68,19 @@ export function SetupScreen() {
         </p>
 
         <h2 style={{ marginTop: 24, marginBottom: 10 }}>{t('setup.rules')}</h2>
-        <ul className="list">
+        <ul className="rules">
           {RULES.map(rule => (
-            <li key={rule} className="small" style={{ display: 'flex', gap: 10 }}>
-              <span aria-hidden="true" style={{ color: 'var(--accent)' }}>-</span>
+            <li key={rule}>
+              <IconCheck />
               <span>{t(rule)}</span>
             </li>
           ))}
         </ul>
 
         <h2 style={{ marginTop: 24, marginBottom: 10 }}>{t('setup.gear')}</h2>
-        <div className="row" style={{ alignItems: 'flex-start', gap: 16 }}>
-          <video ref={videoRef} className="cam" muted playsInline aria-label="Camera preview" style={{ width: 180, height: 120 }} />
-          <div style={{ flex: 1 }}>
+        <div className="check-panel">
+          <video ref={videoRef} className="cam" muted playsInline aria-label="Camera preview" />
+          <div style={{ flex: 1, minWidth: 0 }}>
             <button className="btn secondary" type="button" onClick={checkDevices} disabled={devices === 'checking'}>
               {devices === 'checking' ? t('setup.checking') : devices === 'ok' ? t('setup.again') : t('setup.check')}
             </button>

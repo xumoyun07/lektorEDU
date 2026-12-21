@@ -52,11 +52,16 @@ if (share.json?.slug) {
   const dead = await call('GET', '/api/public/shares/' + share.json.slug);
   console.log('revoke', rev.status, 'public after revoke', dead.status);
 }
-const envText = fs.readFileSync('.env', 'utf8');
-const line = envText.split(/\r?\n/).find(l => l.startsWith('DATABASE_URL_UNPOOLED='));
-let url = line.slice('DATABASE_URL_UNPOOLED='.length).trim();
-if (/^['"].*['"]$/.test(url)) url = url.slice(1, -1);
-const c = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
+function envValue(text, key) {
+  const line = text.split(/\r?\n/).find(l => l.startsWith(key + '='));
+  if (!line) return undefined;
+  let v = line.slice(key.length + 1).trim();
+  if (/^['"].*['"]$/.test(v)) v = v.slice(1, -1);
+  return v;
+}
+const envText = fs.readFileSync('Z:/training/det-clone/.env', 'utf8');
+const cleanupUrl = process.env.LIVE_DATABASE_URL || envValue(envText, 'DATABASE_URL_UNPOOLED') || envValue(envText, 'DATABASE_URL');
+const c = new pg.Client({ connectionString: cleanupUrl, ssl: { rejectUnauthorized: false } });
 await c.connect();
 const del = await c.query('delete from users where email = $1 returning id', [email]);
 console.log('cleanup removed test users:', del.rowCount);

@@ -2,9 +2,20 @@ import { Link } from 'react-router-dom';
 import { Brand, LanguageButton, useI18n, useSession } from '../App.tsx';
 import { landingCopy } from '../landing-copy.ts';
 
+const PREVIEW = [
+  ['skill.reading', 130],
+  ['skill.writing', 122],
+  ['skill.speaking', 138],
+  ['skill.listening', 141],
+  ['skill.literacy', 126],
+  ['skill.comprehension', 136],
+  ['skill.conversation', 140],
+  ['skill.production', 130],
+] as const;
+
 export function LandingScreen() {
   const { user } = useSession();
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const copy = landingCopy(lang);
   const target = user ? '/app' : '/login?mode=signup';
 
@@ -12,79 +23,109 @@ export function LandingScreen() {
     <div className="landing">
       <nav className="landing-nav">
         <Brand />
-        <div className="row">
+        <div className="nav-right">
           <LanguageButton />
-          <Link className="btn ghost" to="/help">{copy.navHelp}</Link>
-          <Link className="btn" to={user ? '/app' : '/login?mode=login'}>{user ? copy.navOpen : copy.navLogin}</Link>
+          <Link className="btn ghost nav-help" to="/help">{copy.navHelp}</Link>
+          <Link className="btn secondary" to={user ? '/app' : '/login?mode=login'}>{user ? copy.navOpen : copy.navLogin}</Link>
         </div>
       </nav>
 
       <header className="hero">
-        <div>
-          <h1>{copy.heroTitle}</h1>
+        <div className="hero-copy">
+          <p className="kicker">{copy.heroKicker}</p>
+          <h1 style={{ marginTop: 16 }}>{copy.heroTitle}</h1>
           <p className="sub">{copy.heroSub}</p>
-          <div className="row" style={{ marginTop: 26 }}>
+          <div className="hero-actions">
             <Link className="btn" to={target}>{copy.heroCta}</Link>
-            <a className="btn secondary" href="#how">{copy.heroSecond}</a>
+            <a className="text-link" href="#how">{copy.heroSecond}</a>
           </div>
         </div>
-        <img
-          className="hero-shot"
-          src="/img/product-result.png"
-          alt="A lektor result: 135 out of 160 with eight subscores"
-          width={1440}
-          height={900}
-          fetchPriority="high"
-          decoding="async"
-        />
+        <div className="hero-art" role="img" aria-label={copy.previewLabel}>
+          <div className="preview" aria-hidden="true">
+            <div className="preview-inner">
+              <p className="preview-kicker">{t('result.estimate')}</p>
+              <div className="preview-score-line">
+                <span className="preview-score">135</span>
+                <span className="preview-unit">{copy.previewOutOf}</span>
+              </div>
+              <div className="preview-pills">
+                {copy.previewPills.map(pill => <span className="preview-pill" key={pill}>{pill}</span>)}
+              </div>
+              <div className="preview-subscores">
+                {PREVIEW.map(([label, value]) => (
+                  <div className="preview-sub" key={label}>
+                    <div className="preview-label"><span>{t(label)}</span><strong>{value}</strong></div>
+                    <div className="preview-bar"><span style={{ width: Math.max(0, ((value - 10) / 150) * 100) + '%' }} /></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </header>
 
-      <section className="section">
-        <h2>{copy.problemTitle}</h2>
-        <div className="problem">
-          {copy.problems.map(problem => (
-            <div className="problem-card" key={problem.title}>
-              <h3>{problem.title}</h3>
-              <p className="muted small" style={{ marginTop: 8 }}>{problem.body}</p>
-            </div>
-          ))}
-        </div>
-        <p className="muted small" style={{ marginTop: 20 }}>{copy.problemNote}</p>
-      </section>
+      <div className="facts">
+        {copy.stats.map(fact => (
+          <div className="fact" key={fact.label}>
+            <span className="fact-value">{fact.value}</span>
+            <span className="fact-label">{fact.label}</span>
+          </div>
+        ))}
+      </div>
 
       <section className="section" id="how">
-        <h2>{copy.stepsTitle}</h2>
+        <div className="section-head">
+          <h2>{copy.stepsTitle}</h2>
+        </div>
         <div className="steps">
           {copy.steps.map((step, index) => (
             <div className="step" key={step.title}>
-              <div className="num">{index + 1}</div>
+              <span className="step-num">{String(index + 1).padStart(2, '0')}</span>
               <h3>{step.title}</h3>
-              <p className="muted small" style={{ marginTop: 6 }}>{step.body}</p>
+              <p>{step.body}</p>
             </div>
           ))}
         </div>
       </section>
 
       <section className="section">
-        <h2>{copy.featuresTitle}</h2>
-        <table className="feature-table">
-          <tbody>
-            {copy.features.map(([title, body]) => (
-              <tr key={title}>
-                <td>{title}</td>
-                <td className="muted">{body}</td>
-              </tr>
+        <div className="honest-band">
+          <h2>{copy.honestTitle}</h2>
+          <p className="honest-lead">{copy.honestLead}</p>
+          <div className="honest-grid">
+            {copy.honest.map(item => (
+              <div className="honest-item" key={item.title}>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-head">
+          <h2>{copy.featuresTitle}</h2>
+          <p className="section-lead">{copy.featuresLead}</p>
+        </div>
+        <div className="feature-list">
+          {copy.features.map(([title, body]) => (
+            <div className="feature-item" key={title}>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="section faq">
-        <h2>{copy.faqTitle}</h2>
+        <div className="section-head">
+          <h2>{copy.faqTitle}</h2>
+        </div>
         {copy.faq.map(([question, answer]) => (
           <details key={question}>
             <summary>{question}</summary>
-            <p className="muted small" style={{ marginTop: 8 }}>{answer}</p>
+            <p className="muted small">{answer}</p>
           </details>
         ))}
         <p className="small" style={{ marginTop: 16 }}>
@@ -92,16 +133,17 @@ export function LandingScreen() {
         </p>
       </section>
 
-      <section className="cta-band">
+      <section className="cta-final">
         <h2>{copy.ctaTitle}</h2>
         <Link className="btn" to={target}>{copy.heroCta}</Link>
       </section>
 
       <footer className="landing-footer">
         <span>{copy.footer}</span>
-        <span><Link to="/legal/terms">Terms</Link> - <Link to="/legal/privacy">Privacy</Link> - <Link to="/legal/cookies">Cookies</Link></span>
+        <span><Link to="/legal/terms">{copy.legalTerms}</Link> · <Link to="/legal/privacy">{copy.legalPrivacy}</Link> · <Link to="/legal/cookies">{copy.legalCookies}</Link></span>
         <span>{copy.disclaimer}</span>
       </footer>
     </div>
   );
 }
+

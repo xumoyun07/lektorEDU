@@ -161,7 +161,7 @@ export function ItemView({
       {p.kind === 'yes_no' && (
         <>
           <h2 style={{ marginBottom: 14 }}>{p.prompt}</h2>
-          <p style={{ fontSize: 30, fontWeight: 650, letterSpacing: '-0.01em', marginBottom: 14 }}>{p.word}</p>
+          <p style={{ fontSize: 30, fontWeight: 600, letterSpacing: '-0.01em', marginBottom: 14 }}>{p.word}</p>
           <div className="options" role="radiogroup" aria-label={p.prompt}>
             {['Yes, it is a word', 'No, it is not'].map((label, index) => (
               <button {...radioProps(index, 2)}>{label}</button>

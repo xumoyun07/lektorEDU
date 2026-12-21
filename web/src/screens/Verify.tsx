@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api.ts';
-import { LanguageButton, useI18n, useSession } from '../App.tsx';
+import { Brand, LanguageButton, useI18n, useSession } from '../App.tsx';
 
 export function VerifyScreen() {
   const [params] = useSearchParams();
@@ -28,8 +28,8 @@ export function VerifyScreen() {
 
   return (
     <main className="center">
-      <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}><LanguageButton /></div>
-      <div className="card" style={{ textAlign: 'center' }}>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}><Brand /><LanguageButton /></div>
+      <div className="card">
         <h1>{t(`verify.${key}.title`)}</h1>
         <p className="muted small" style={{ marginTop: 10 }}>{t(`verify.${key}.body`)}</p>
         <p style={{ marginTop: 20 }}><Link className="btn" to="/app">{t('verify.go')}</Link></p>

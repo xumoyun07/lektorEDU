@@ -179,10 +179,10 @@ domain is optional; point it at the Worker as a custom domain after the first de
 
 - `neon init` linked the existing project **lektorEDU** (`damp-tooth-06693844`), org `org-damp-truth-38561495`,
   branch `production`; region ap-southeast-1 (Singapore). `.neon` holds the link and is gitignored.
-- `.env` now has `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct), plus NEON_BRANCH,
-  NEON_BRANCH_ID and NEON_FUNCTION_HOST_SUFFIX. The old local .env is backed up at
-  `Z:\training\.lektor-env-backup` (outside the repo). Restarting the API locally now talks to Neon; pass an
-  explicit `DATABASE_URL` when local Docker Postgres is wanted (e.g. for test runs).
+- After `neon init` the local `.env` briefly pointed at Neon. It was restored to the local Docker Postgres so
+  tests and `promote.ts`/seed helpers never write to production; the Neon snapshot is kept outside the repo at
+  `Z:\training\.lektor-env-neon` and the old local env at `Z:\training\.lektor-env-backup`. Render carries the
+  production `DATABASE_URL`; `.neon` and `neon.ts` still link the repo to the Neon project.
 - `neon.ts` created; `@neon/config` and `@neon/env` added. New script `npm run db:schema` applies
   `replica/schema.sql` through node-postgres (no local psql needed).
 - Schema applied to Neon (13 tables incl. `media_objects`; active-attempt index present) and seeded: **317 items**
@@ -197,9 +197,7 @@ domain is optional; point it at the Worker as a custom domain after the first de
 - Render blueprint region changed from Frankfurt to **singapore** to sit next to the Neon project. Create the
   render service in Singapore.
 
-Next: create the Render web service from `render.yaml`, fill env vars (DATABASE_URL from Neon, WEB_ORIGIN =
-https://lektor-edu.oilaviy-gazna.workers.dev, DEEPSEEK_API_KEY, GEMINI_API_KEY), then set `API_ORIGIN` in
-`wrangler.jsonc` to the Render URL and redeploy the Worker.
+The Render service and the Worker are live (see below; service name `lektor-api-5uoj`).
 ## LIVE (2026-12-21)
 
 | piece | live value |
@@ -212,7 +210,7 @@ https://lektor-edu.oilaviy-gazna.workers.dev, DEEPSEEK_API_KEY, GEMINI_API_KEY),
 
 Verified on the live stack:
 - `/api/health` through the Worker -> db:true, engine=model, providers deepseek-chat, gemini-3.5-flash-lite;
-- browser signup through the Worker -> `/app` ("Hello, Live.");
+- browser signup through the Worker -> `/app` (the redesigned home heading is "Your runs");
 - `POST /api/attempts` -> 201 with the first item;
 - full 25-answer run through the Worker: submit 200, overall 95, result page scored, 25 items;
 - share -> 201, public result matches, revoke -> 204, public link then 404;
@@ -231,4 +229,11 @@ Operational notes:
   warm within 750 instance-hours/month); Neon 100 CU-hours and 1 GB storage per project.
 
 Live test scripts: `node tests/live-check.mjs` (browser signup/start, cleans up) and `node tests/live-run.mjs`
-(full 25-question run with share/revoke, cleans up).
+(full 25-question run with share/revoke, cleans up). Both clean up through `LIVE_DATABASE_URL` when the local
+`.env` points at Docker Postgres (set it from `Z:\training\.lektor-env-neon` without printing it).
+
+## UI redesign (web-balash) - live 2026-12-21
+
+The web-balash audit and redesign is implemented and deployed: `replica/balash-audit.md`, `DESIGN.md`, after
+screenshots in `replica/balash-audit/after/`. Verified with `live-check` after deploy (Worker version
+33b92a10-bf65-40a7-8c16-b883b251a48f); the test user was removed from Neon.

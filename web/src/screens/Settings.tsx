@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.ts';
 import { useI18n, useSession } from '../App.tsx';
+import { IconDownload, IconTrash, IconX } from '../icons.tsx';
+import { PasswordRules } from '../components/PasswordRules.tsx';
 
 export function SettingsScreen() {
   const { user, setUser } = useSession();
@@ -15,11 +17,27 @@ export function SettingsScreen() {
   const [next, setNext] = useState('');
   const [password, setPassword] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const savedTimer = useRef<number | null>(null);
 
   useEffect(() => () => {
     if (savedTimer.current) window.clearTimeout(savedTimer.current);
   }, []);
+
+  useEffect(() => {
+    if (!confirming) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeConfirm();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [confirming]);
+
+  function closeConfirm() {
+    setConfirming(false);
+    setPassword('');
+    setDeleteError(null);
+  }
 
   async function saveProfile(event: React.FormEvent) {
     event.preventDefault();
@@ -60,13 +78,13 @@ export function SettingsScreen() {
 
   async function deleteAccount(event: React.FormEvent) {
     event.preventDefault();
-    setError(null);
+    setDeleteError(null);
     try {
       await api.deleteMe(password);
       setUser(null);
       navigate('/login');
     } catch {
-      setError(t('settings.deleteWrong'));
+      setDeleteError(t('settings.deleteWrong'));
     }
   }
 
@@ -109,13 +127,14 @@ export function SettingsScreen() {
         <form onSubmit={changePassword} style={{ marginTop: 14 }}>
           <div className="field">
             <label htmlFor="current">{t('settings.current')}</label>
-            <input id="current" type="password" required value={current} onChange={e => setCurrent(e.target.value)} />
+            <input id="current" type="password" autoComplete="current-password" required value={current} onChange={e => setCurrent(e.target.value)} />
           </div>
           <div className="field">
             <label htmlFor="next">{t('settings.new')}</label>
-            <input id="next" type="password" required minLength={8} value={next} onChange={e => setNext(e.target.value)} />
+            <input id="next" type="password" autoComplete="new-password" required minLength={8} value={next} onChange={e => setNext(e.target.value)} />
+            <PasswordRules value={next} minLength={8} label={t('auth.hint')} />
           </div>
-          <button className="btn" type="submit">{t('settings.change')}</button>
+          <button className="btn secondary" type="submit">{t('settings.change')}</button>
           <span className="tiny muted" style={{ marginLeft: 12 }}>{t('settings.changeNote')}</span>
         </form>
       </section>
@@ -124,30 +143,53 @@ export function SettingsScreen() {
         <h2>{t('settings.data')}</h2>
         <p className="muted small" style={{ marginTop: 8 }}>{t('settings.dataBody')}</p>
         <div className="row" style={{ marginTop: 14 }}>
-          <button className="btn secondary" type="button" onClick={exportData}>{t('settings.download')}</button>
+          <button className="btn secondary" type="button" onClick={exportData}><IconDownload /> {t('settings.download')}</button>
         </div>
       </section>
 
-      <section className="card" style={{ borderColor: '#f2c3bd' }}>
+      <section className="card danger-zone">
         <h2>{t('settings.deleteTitle')}</h2>
         <p className="muted small" style={{ marginTop: 8 }}>{t('settings.deleteBody')}</p>
-        {confirming ? (
-          <form onSubmit={deleteAccount} style={{ marginTop: 14 }}>
-            <div className="field">
-              <label htmlFor="confirm-password">{t('settings.password')}</label>
-              <input id="confirm-password" type="password" required value={password} onChange={e => setPassword(e.target.value)} />
-            </div>
-            <div className="row">
-              <button className="btn" type="submit" style={{ background: 'var(--danger)' }}>{t('settings.forever')}</button>
-              <button className="btn secondary" type="button" onClick={() => setConfirming(false)}>{t('settings.keep')}</button>
-            </div>
-          </form>
-        ) : (
-          <button className="btn secondary" type="button" style={{ marginTop: 14, color: 'var(--danger)' }} onClick={() => setConfirming(true)}>
-            {t('settings.delete')}
-          </button>
-        )}
+        <button className="btn secondary danger-text" type="button" style={{ marginTop: 14 }} onClick={() => setConfirming(true)}>
+          <IconTrash /> {t('settings.delete')}
+        </button>
       </section>
+
+      {confirming && (
+        <div
+          className="dialog-backdrop"
+          onMouseDown={event => { if (event.target === event.currentTarget) closeConfirm(); }}
+        >
+          <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-desc">
+            <button className="icon-btn dialog-close" type="button" aria-label={t('settings.cancel')} onClick={closeConfirm}>
+              <IconX />
+            </button>
+            <h2 id="delete-title">{t('settings.deleteDialogTitle')}</h2>
+            <p className="muted small" id="delete-desc" style={{ marginTop: 10 }}>
+              {t('settings.deleteDialogBody').replace('{email}', user.email)}
+            </p>
+            <form onSubmit={deleteAccount} style={{ marginTop: 18 }}>
+              <div className="field">
+                <label htmlFor="confirm-password">{t('settings.password')}</label>
+                <input
+                  id="confirm-password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  autoFocus
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                />
+              </div>
+              {deleteError && <p className="error" role="alert">{deleteError}</p>}
+              <div className="dialog-actions">
+                <button className="btn secondary" type="button" onClick={closeConfirm}>{t('settings.cancel')}</button>
+                <button className="btn danger" type="submit">{t('settings.forever')}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

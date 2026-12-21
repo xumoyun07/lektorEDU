@@ -299,7 +299,7 @@ export function AdminScreen() {
                     {item.status === 'published' ? (
                       <button className="btn secondary" disabled={busyId === item.id} onClick={() => setStatus(item, 'retired')}>Retire</button>
                     ) : (
-                      <button className="btn" disabled={busyId === item.id} onClick={() => setStatus(item, 'published')}>Publish</button>
+                      <button className="btn secondary" disabled={busyId === item.id} onClick={() => setStatus(item, 'published')}>Publish</button>
                     )}
                   </div>
                 </li>

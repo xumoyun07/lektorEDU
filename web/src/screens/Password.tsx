@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.ts';
-import { LanguageButton, useI18n } from '../App.tsx';
+import { Brand, LanguageButton, useI18n } from '../App.tsx';
+import { PasswordRules } from '../components/PasswordRules.tsx';
 
 export function ForgotScreen() {
   const { t } = useI18n();
@@ -26,7 +27,7 @@ export function ForgotScreen() {
 
   return (
     <main className="center">
-      <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}><LanguageButton /></div>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}><Brand /><LanguageButton /></div>
       <div className="card">
         <h1>{t('pw.forgot.title')}</h1>
         {sent ? (
@@ -45,7 +46,8 @@ export function ForgotScreen() {
               <label htmlFor="email">{t('pw.email')}</label>
               <input id="email" type="email" required value={email} onChange={e => setEmail(e.target.value)} />
             </div>
-            <button className="btn" type="submit" disabled={busy} style={{ width: '100%' }}>
+            <button className="btn" type="submit" disabled={busy} aria-busy={busy} style={{ width: '100%' }}>
+              {busy && <span className="spinner" aria-hidden="true" />}
               {busy ? t('pw.sending') : t('pw.send')}
             </button>
             <p className="tiny muted" style={{ marginTop: 12 }}><Link to="/login">{t('pw.back')}</Link></p>
@@ -80,18 +82,19 @@ export function ResetScreen() {
 
   return (
     <main className="center">
-      <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}><LanguageButton /></div>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}><Brand /><LanguageButton /></div>
       <div className="card">
         <h1>{t('pw.reset.title')}</h1>
         <p className="muted small" style={{ marginTop: 8 }}>{t('pw.reset.sub')}</p>
         <form onSubmit={submit} style={{ marginTop: 16 }}>
           <div className="field">
             <label htmlFor="password">{t('pw.reset.new')}</label>
-            <input id="password" type="password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} />
-            <span className="tiny muted">{t('pw.reset.hint')}</span>
+            <input id="password" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={e => setPassword(e.target.value)} />
+            <PasswordRules value={password} minLength={8} label={t('pw.reset.hint')} />
           </div>
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="btn" type="submit" disabled={busy} style={{ width: '100%' }}>
+          <button className="btn" type="submit" disabled={busy} aria-busy={busy} style={{ width: '100%' }}>
+            {busy && <span className="spinner" aria-hidden="true" />}
             {busy ? t('pw.reset.saving') : t('pw.reset.save')}
           </button>
         </form>
@@ -99,4 +102,3 @@ export function ResetScreen() {
     </main>
   );
 }
-

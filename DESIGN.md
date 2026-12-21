@@ -1,53 +1,73 @@
 # DESIGN.md: lektor EDU
 
-The single place code reads its visual rules from. Owner decisions live in `replica/decisions.md`
-(D41 palette, D42 fonts, D43 mark, voice). Audit findings that shaped this file: `replica/ui-audit/SUMMARY.md`.
+The visual contract for every screen. Source of the current system: the web-balash design system
+(`~/.dsh/skills/web-balash-design-system`, references from @web_balash's 81-video archive). The audit that
+drove this version is `replica/balash-audit.md`; implementation tokens and components live in
+`web/src/styles.css`. Owner decisions D41 palette, D42 fonts and D43 mark are in `replica/decisions.md`.
+
+## Direction: ink and exam paper
+
+Editorial, honest, quiet. A light neutral canvas, white flat cards with hairline borders, one accent
+(brand blue), serif display for headlines and scores, Inter for every control. No gradients, no decorative
+colour, no shadows on resting surfaces. The landing has one visual anchor: a code-built result preview.
 
 ## Brand
 
-- Name: **lektor** with the tag **EDU**. Not a pun on any existing product.
-- Mark: 32x32 rounded square, radius 8, fill `--accent`; a white vertical bar 4x16 (radius 2) at x=10, y=8;
-  a warm dot r=3 at (21, 10). One drawing everywhere: `BrandMark` in `web/src/App.tsx`, `web/public/img/favicon.svg`,
-  and the PNG icons in `web/public/icons/`.
-- **No green anywhere.** Success states use blue (`--success`).
+- Name **lektor** with tag **EDU**.
+- Mark: rounded blue square, white vertical bar, warm dot. One drawing: `BrandMark` in `web/src/App.tsx`,
+  `web/public/img/favicon.svg`, PNG icons in `web/public/icons/`.
+- The warm dot is the only remaining use of #d97706; it is the logo, not a UI accent.
 - Disclaimer wherever the product is described: *Not affiliated with, endorsed by, or connected to Duolingo.*
 
-## Colour roles (tokens in `web/src/styles.css` :root)
+## Colour (one accent)
 
-| token | value | used for |
+| token | value | role |
 | --- | --- | --- |
-| `--bg` | #f6f7fb | page background |
-| `--surface` | #ffffff | cards, inputs |
+| `--bg` | #f6f7fb | ~60% canvas |
+| `--surface` | #ffffff | ~30% cards, inputs |
 | `--surface-2` | #eef1f8 | muted fills, tracks, skeletons |
-| `--border` | #dce1ec | card borders |
-| `--border-input` | #7d8799 | field and option borders (3.62:1 on white) |
-| `--text` | #101828 | primary text |
+| `--border` | #dce1ec | hairline borders |
+| `--border-strong` | #c6cedd | button/option borders |
+| `--border-input` | #7d8799 | form field borders (contrast checked) |
+| `--text` | #101828 | primary text, dark panels |
 | `--muted` | #5a6478 | secondary text |
-| `--accent` | #1f4bb8 | primary actions, links, active tabs, gauge |
-| `--accent-strong` | #173c96 | hover/pressed accent |
+| `--accent` | #1f4bb8 | the single accent: primary action, links, focus, data |
+| `--accent-strong` | #173c96 | accent hover |
+| `--accent-soft` | #e9eefb | selected option, soft badge |
 | `--on-accent` | #ffffff | text on accent |
-| `--warm` | #d97706 | focus ring, integrated subscore bars, accents |
-| `--warm-soft` | #fdf3e4 | notice background |
-| `--danger` | #b42318 | errors, destructive actions |
-| `--success` | #1d4ed8 | "live"/"scored" pills and success text (blue by D41) |
+| `--ink` | #101828 | dark sections, preview, toast background |
+| `--on-ink` / `--on-ink-muted` | #f5f7fb / #b3bdd2 | text on ink |
+| `--danger` / `--danger-strong` / `--danger-soft` | #b42318 / #96160f / #fdf2f1 | errors and destructive actions only |
+| `--success` | #1d4ed8 | confirmed states (blue, never green) |
+
+Rules: one accent per screen, capped at a handful of UI elements; data bars and the preview may use tints of it
+(`#8aa2dd` for integrated subscores, `#9db4ef` on the dark preview). Notices are neutral `surface-2`; focus
+rings are blue; no green, no purple gradients, no rainbow pills. Blur-check artifacts:
+`replica/balash-audit/after/*-blur-1440.png`.
 
 ## Typography
 
-- UI: **Inter Variable** (self-hosted via `@fontsource-variable/inter`, imported in `web/src/main.tsx`).
-- Display (score, certificate name): **Source Serif 4 Variable** via `@fontsource-variable/source-serif-4`.
-- Fallback stacks end in system-ui / Georgia.
-- Scale: 12.5 / 14 / 16 / 19 / 22 / 26-32 (h1) / 64-92 (display). UI: 650 weight for headings, 400-600 body.
-- Numbers that change (timers, scores, counts) use `font-variant-numeric: tabular-nums`.
+- UI: **Inter Variable**, weights **400 and 600 only**. Buttons, labels, strong text and active nav use 600.
+- Display: **Source Serif 4 Variable** 600 for `h1`, landing section headings, the auth story, score numerals,
+  certificate name and overall score. Editorial display use only; lists and controls stay Inter.
+- No italics in UI. Numerals that change use `tabular-nums` where relevant.
+- Fallbacks: system-ui / Georgia. Scale: 12.5 / 14 / 16 / 17 / 22 / 26-40 (h1) / 76-112 (score).
 
-## Spacing, radius, layout
+## Layout, spacing, radius
 
-- Base unit 4 px; component padding multiples of 4 (card 20-28, field gap 6, row gap 12).
-- Radius: 8 (small), 12 (`--radius`), 20 (`--radius-lg`).
-- Shadow: one soft token (`--shadow`).
-- Public shell: max-width 920; landing 1040; app layout 1080 with a 214 px sidebar; text column 640-760.
-- Breakpoint: 640 (mobile) and 860 (sidebar collapses to a scroll strip).
+- 4px base; card padding 26px desktop / 20px mobile; section padding 56px desktop / 40px mobile.
+- Radius: 8 (`--radius-sm`), 12 (`--radius`), 18 (`--radius-lg`). Concentric rule (`inner + padding = outer`):
+  preview inner 12 + padding 12 = outer 24; recorder camera 8 + padding 16 = 24; gear panel camera 8 + padding 10 = 18.
+- Public shell 1120px; share 760px; auth 1120px two-column; app shell 208px rail + main, max 1120px.
+- Breakpoints: 860 (hero and auth stack, sidebar becomes bottom nav), 720 (facts 2x2), 640 (compact nav, cards).
 
-## Motion tokens
+## Elevation
+
+- Cards, certificate, headers and the preview are **flat** with a 1px border; no resting shadows.
+- `--shadow-float` is allowed only on floating layers: the delete dialog and the admin toast.
+- Focus: 3px accent outline on buttons/options/inputs, global 2px accent `:focus-visible`.
+
+## Motion
 
 | token | value |
 | --- | --- |
@@ -56,30 +76,48 @@ The single place code reads its visual rules from. Owner decisions live in `repl
 | `--dur-question` | 150ms |
 | `--dur-result` | 250ms |
 
-Rules:
-- Animate `transform` and `opacity` only; the progress bar uses `transform: scaleX()`.
-- Result reveal: 250ms, 40ms stagger, once. Question swap: 150ms, no stagger. Press: scale(0.98) 160ms.
-- Recording dot: pulse loop 1.4s; scoring bar: indeterminate 1.2s loop.
-- `prefers-reduced-motion: reduce` kills every animation/transition, pulse, indeterminate bar and press scale.
+- Result reveal 250ms with 40ms stagger, once. Question swap 150ms, no stagger. Press: scale(0.98).
+- Indeterminate scoring bar and progress transitions use `--ease-out` (never linear).
+- Skeleton mirrors the loaded geometry; shimmer travels left to right; off under reduced motion.
+- Recording pulse and spinner loops exist; `prefers-reduced-motion` disables all of them and press scales.
 
-## Interaction and accessibility
+## Components and rules
 
-- Focus: 3px `--warm` outline on buttons, options and inputs; global 2px `--accent` `:focus-visible` fallback.
-- Hover styles apply only on hover-capable devices (`@media (hover: none)` resets them).
-- Touch targets: minimum 44px height (buttons, tabs, sidebar links, FAQ summaries).
-- Options are `role=radiogroup` / `role=radio` with arrow keys; tabs are `role=tab` + `tabpanel` with arrows.
-- Every async screen has loading, empty, error and permission-denied states; Home picks a `toast` for
-  transient feedback and a reserved line for inline status so the layout does not jump.
-- Skeletons match the loaded layout (`.skeleton`, `shimmer`, off under reduced motion).
+- Buttons: `.btn` primary, `.secondary`, `.ghost`, `.danger` (inside destructive modal), `.danger-outline`,
+  `.danger-text`; min-height 44px; hover/active/focus/disabled/loading (`aria-busy` + `.spinner`).
+- Forms: persistent labels, 48px inputs, validation on blur with specific copy and instant clearing when valid
+  (Auth), live password rule via `PasswordRules` (Auth signup, Settings, Reset), `aria-invalid` and
+  `aria-describedby` wired. Checkbox labels are clickable and checkbox stays left (Setup).
+- Dialog: `.dialog-backdrop` + `.dialog`; role=dialog, aria-modal, labelled title/description, X close, Escape and
+  backdrop close, primary danger verb + neutral Cancel. Used for account deletion.
+- Lists: `.list` rows are hairline `.attempt-row`s (no per-row cards). Cards use `.card`.
+- Tabs (Admin): pill container, neutral active pill, arrow keys and roving tabindex.
+- Icons: single inline outline set `web/src/icons.tsx` (24 viewBox, 20px default, 1.7 stroke, round joins), same
+  optical size; used by the sidebar, mobile nav, dialog and key actions.
+- Navigation: desktop rail with icons and a neutral active pill; mobile fixed bottom tab bar with 4-5 core
+  destinations in the thumb zone; compact one-line topbar (email lives in Settings).
+- Score UI: `ScoreValue` (serif number + unit) and `ScoreScale` (10-160 track), result/share hero left-aligned;
+  integrated bars are a lighter blue; subscore grid switches to 2 columns where labels need room.
+- Landing: kicker + serif H1 + one primary CTA + text link; code-built dark result preview as the only visual
+  anchor (no screenshot); four metrics strip; editorial numbered steps; dark "Honest by design" band; borderless
+  two-column feature list; hairline FAQ with +/x; left-aligned final CTA; localized legal footer.
+- Auth: story (kicker, serif H1, sub, four check facts) beside a single form card; no login/signup tabs, mode is a
+  text switch; on mobile the story collapses to its H1 and the form comes first.
+- Home: page title + date; one hero KPI (latest score with unit), three key-value stats, primary run CTA, fine
+  print, compact verification row; history list; actionable empty state.
+- Certificate: flat document, left-aligned serif name and score, 2-column key-value grid, no dotted rules.
 
-## Components (source in `web/src/screens/`, styles in `web/src/styles.css`)
+## Accessibility and touch
 
-- Button (`.btn`, `.secondary`, `.ghost`), input, textarea, select, `.option` radio, `.tabs`, `.pill`,
-  `.notice`, `.card`, `.attempt-row`, `.progress`, `.gauge`, `.subscore .bar`, `.certificate`, `.toast`, `.skeleton`.
-- Illustrations: `web/public/img/scene-1..3.svg` are placeholders, labelled as illustrations in alt text.
+- Minimum 44px targets for buttons, tabs, nav links and summary rows; `.link-button` and `.text-link` have expanded
+  hit areas. Hover styles only on hover-capable devices.
+- Focus-visible on every control; semantic tabs/radios; arrow keys; modal roles; reduced motion; skip link not
+  required because the layout is simple, but nav landmarks are labelled.
+- Form errors use roles and associations; empty/loading/error states are actionable (retry, check again, start a run).
 
 ## Voice
 
 Plain, honest, no exclamation marks. Say what is measured and what is not: results are self-administered
 practice estimates, never proctored certificates. EN and RU strings live in `web/src/i18n.ts` and
-`web/src/landing-copy.ts`; every new string gets both languages.
+`web/src/landing-copy.ts`; every new string gets both languages. EN/RU screenshots: `replica/balash-audit/after/`.
+

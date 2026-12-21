@@ -1,11 +1,14 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.ts';
-import { LanguageButton, useI18n, useSession } from '../App.tsx';
+import { Brand, LanguageButton, useI18n, useSession } from '../App.tsx';
+import { landingCopy } from '../landing-copy.ts';
+import { IconCheck } from '../icons.tsx';
+import { PasswordRules } from '../components/PasswordRules.tsx';
 
 export function AuthScreen() {
   const { setUser } = useSession();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [mode, setMode] = useState<'signup' | 'login'>(params.get('mode') === 'login' ? 'login' : 'signup');
@@ -13,27 +16,49 @@ export function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [busy, setBusy] = useState(false);
+  const story = landingCopy(lang);
 
-  function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    event.preventDefault();
-    const buttons = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
-    const index = buttons.indexOf(event.currentTarget);
-    if (index < 0) return;
-    const nextIndex = (index + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length;
-    setMode(nextIndex === 0 ? 'signup' : 'login');
-    buttons[nextIndex]?.focus();
+  function validateEmail(value: string): string | undefined {
+    if (!value.trim()) return t('auth.emailRequired');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) return t('auth.emailInvalid');
+    return undefined;
+  }
+
+  function validatePassword(value: string): string | undefined {
+    if (!value) return t('auth.passwordRequired');
+    if (value.length < 8) return t('auth.passwordShort');
+    return undefined;
+  }
+
+  function onEmailChange(value: string) {
+    setEmail(value);
+    if (fieldErrors.email) setFieldErrors(prev => ({ ...prev, email: validateEmail(value) }));
+  }
+
+  function onPasswordChange(value: string) {
+    setPassword(value);
+    if (fieldErrors.password) setFieldErrors(prev => ({ ...prev, password: validatePassword(value) }));
+  }
+
+  function switchMode(next: 'signup' | 'login') {
+    setMode(next);
+    setError(null);
+    setFieldErrors({});
   }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    const nextErrors = { email: validateEmail(email), password: validatePassword(password) };
+    setFieldErrors(nextErrors);
+    if (nextErrors.email || nextErrors.password) return;
     setBusy(true);
     setError(null);
     try {
       const out = mode === 'signup'
-        ? await api.signup(email, password, name)
-        : await api.login(email, password);
+        ? await api.signup(email.trim(), password, name)
+        : await api.login(email.trim(), password);
       setUser(out.user);
       navigate('/app');
     } catch (err) {
@@ -50,51 +75,98 @@ export function AuthScreen() {
   }
 
   return (
-    <main className="center">
-      <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}><LanguageButton /></div>
-      <div className="card">
-        <h1>{t('auth.title')}</h1>
-        <p className="muted small" style={{ marginTop: 8, marginBottom: 22 }}>
-          {t('auth.sub')}
+    <main className="auth-page">
+      <header className="auth-topbar">
+        <Brand />
+        <LanguageButton />
+      </header>
 
-        </p>
+      <div className="auth-layout">
+        <section className="auth-story">
+          <p className="kicker">{story.heroKicker}</p>
+          <h1>{story.heroTitle}</h1>
+          <p className="sub">{story.heroSub}</p>
+          <ul className="auth-points">
+            {story.stats.map(fact => (
+              <li key={fact.label}>
+                <IconCheck />
+                <span><strong>{fact.value}</strong> {fact.label}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-        <div className="tabs" role="tablist" aria-label="Sign up or sign in">
-          <button id="auth-tab-signup" type="button" role="tab" aria-selected={mode === 'signup'} aria-controls="auth-panel" tabIndex={mode === 'signup' ? 0 : -1} onKeyDown={onTabKey} onClick={() => setMode('signup')}>{t('auth.signup')}</button>
-          <button id="auth-tab-login" type="button" role="tab" aria-selected={mode === 'login'} aria-controls="auth-panel" tabIndex={mode === 'login' ? 0 : -1} onKeyDown={onTabKey} onClick={() => setMode('login')}>{t('auth.login')}</button>
-        </div>
+        <section className="auth-form-card" aria-labelledby="auth-heading">
+          <h2 id="auth-heading">{mode === 'signup' ? t('auth.signup') : t('auth.login')}</h2>
+          <p className="auth-form-lead">
+            {mode === 'signup' ? t('auth.signupLead') : t('auth.loginLead')}
+          </p>
 
-        <div id="auth-panel" role="tabpanel" aria-labelledby={mode === 'signup' ? 'auth-tab-signup' : 'auth-tab-login'}>
-        <form onSubmit={submit}>
-          {mode === 'signup' && (
+          <form onSubmit={submit} noValidate style={{ marginTop: 20 }}>
+            {mode === 'signup' && (
+              <div className="field">
+                <label htmlFor="name">{t('auth.name')}</label>
+                <input id="name" type="text" autoComplete="name" value={name} onChange={event => setName(event.target.value)} />
+              </div>
+            )}
             <div className="field">
-              <label htmlFor="name">{t('auth.name')}</label>
-              <input id="name" type="text" autoComplete="name" value={name} onChange={e => setName(e.target.value)} />
+              <label htmlFor="email">{t('auth.email')}</label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={event => onEmailChange(event.target.value)}
+                onBlur={() => setFieldErrors(prev => ({ ...prev, email: validateEmail(email) }))}
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? 'email-error' : undefined}
+              />
+              {fieldErrors.email && <span className="field-error" id="email-error">{fieldErrors.email}</span>}
             </div>
-          )}
-          <div className="field">
-            <label htmlFor="email">{t('auth.email')}</label>
-            <input id="email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="password">{t('auth.password')}</label>
-            <input id="password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)} />
-            <span className="tiny muted">{t('auth.hint')}</span>
-          </div>
-          <p className="error" role="alert" style={{ minHeight: 21 }}>{error ?? ''}</p>
-          {mode === 'login' && (
-            <p className="tiny muted" style={{ marginTop: 4 }}>
-              <Link to="/forgot">{t('auth.forgot')}</Link>
-            </p>
-          )}
-          <button className="btn" type="submit" disabled={busy} style={{ width: '100%', marginTop: 8 }}>
-            {busy ? t('auth.working') : mode === 'signup' ? t('auth.submitSignup') : t('auth.submitLogin')}
-          </button>
-        </form>
-        </div>
+            <div className="field">
+              <label htmlFor="password">{t('auth.password')}</label>
+              <input
+                id="password"
+                type="password"
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                value={password}
+                onChange={event => onPasswordChange(event.target.value)}
+                onBlur={() => setFieldErrors(prev => ({ ...prev, password: validatePassword(password) }))}
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={mode === 'signup' ? 'password-rules' : fieldErrors.password ? 'password-error' : undefined}
+              />
+              {fieldErrors.password && <span className="field-error" id="password-error">{fieldErrors.password}</span>}
+              {mode === 'signup' && (
+                <div id="password-rules">
+                  <PasswordRules value={password} minLength={8} label={t('auth.hint')} />
+                </div>
+              )}
+            </div>
+
+            <p className="error" role="alert" style={{ minHeight: 21 }}>{error ?? ''}</p>
+            {mode === 'login' && (
+              <p className="tiny muted" style={{ marginBottom: 10 }}>
+                <Link to="/forgot">{t('auth.forgot')}</Link>
+              </p>
+            )}
+            <button className="btn" type="submit" disabled={busy} aria-busy={busy} style={{ width: '100%' }}>
+              {busy && <span className="spinner" aria-hidden="true" />}
+              {busy ? t('auth.working') : mode === 'signup' ? t('auth.submitSignup') : t('auth.submitLogin')}
+            </button>
+          </form>
+
+          <p className="auth-switch">
+            {mode === 'signup' ? t('auth.switchToLogin') : t('auth.switchToSignup')} {' '}
+            <button type="button" className="link-button" onClick={() => switchMode(mode === 'signup' ? 'login' : 'signup')}>
+              {mode === 'signup' ? t('auth.login') : t('auth.signup')}
+            </button>
+          </p>
+        </section>
       </div>
-      <p className="tiny muted" style={{ marginTop: 16, textAlign: 'center' }}>
-        {t('auth.disclaimer')}
+
+      <p className="tiny muted" style={{ marginTop: 24, maxWidth: 720 }}>
+        {t('auth.disclaimer')} {' '}
+        <Link to="/legal/terms">{story.legalTerms}</Link> · <Link to="/legal/privacy">{story.legalPrivacy}</Link>
       </p>
     </main>
   );
