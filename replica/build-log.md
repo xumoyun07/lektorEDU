@@ -369,3 +369,11 @@ Cloudflare Worker Free (static SPA + /api proxy + 10-minute cron keep-warm) -> R
 - Verified auth/health against Neon; removed the 4 temporary test users.
 - Installed neon and neon-postgres skills into ~/.dsh/skills (Neon agent setup does not support DSH; no MCP).
 - Render region moved to singapore to match the Neon project.
+## M20 - live on Cloudflare Worker + Render + Neon (2026-12-21)
+
+- Render Blueprint sync at 0c2e5ff succeeded after the Frankfurt service (created by the failed first sync) was
+  deleted; the new service is `lektor-api-5uoj` in Singapore. First failure cause: DATABASE_URL was left empty.
+- Updated API_ORIGIN to https://lektor-api-5uoj.onrender.com and redeployed the Worker.
+- Live verified: health db:true / engine=model; browser signup -> /app; POST /api/attempts 201; full 25-answer
+  run scored 95 with result, share, public match, revoke 204 -> 404; PWA manifest/sw/icons 200. Test users removed.
+- Added tests/live-check.mjs and tests/live-run.mjs for repeating the live verification.

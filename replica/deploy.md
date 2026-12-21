@@ -200,3 +200,35 @@ domain is optional; point it at the Worker as a custom domain after the first de
 Next: create the Render web service from `render.yaml`, fill env vars (DATABASE_URL from Neon, WEB_ORIGIN =
 https://lektor-edu.oilaviy-gazna.workers.dev, DEEPSEEK_API_KEY, GEMINI_API_KEY), then set `API_ORIGIN` in
 `wrangler.jsonc` to the Render URL and redeploy the Worker.
+## LIVE (2026-12-21)
+
+| piece | live value |
+| --- | --- |
+| Public app (Cloudflare Worker, Free) | https://lektor-edu.oilaviy-gazna.workers.dev |
+| API (Render Free, Singapore, Docker) | https://lektor-api-5uoj.onrender.com |
+| Database (Neon Free, Singapore) | project damp-tooth-06693844, branch production, 317 items |
+| Worker cron | pings `API_ORIGIN/api/ping` every 10 minutes (no DB touch) |
+| API_ORIGIN in wrangler.jsonc | https://lektor-api-5uoj.onrender.com (name `lektor-api` was taken) |
+
+Verified on the live stack:
+- `/api/health` through the Worker -> db:true, engine=model, providers deepseek-chat, gemini-3.5-flash-lite;
+- browser signup through the Worker -> `/app` ("Hello, Live.");
+- `POST /api/attempts` -> 201 with the first item;
+- full 25-answer run through the Worker: submit 200, overall 95, result page scored, 25 items;
+- share -> 201, public result matches, revoke -> 204, public link then 404;
+- manifest 200 (application/manifest+json), sw.js 200, icons 200;
+- test users removed from Neon after each check (cascades remove attempts/shares).
+
+Operational notes:
+- Render blueprint service is named `lektor-api-5uoj` (the plain `lektor-api` name was unavailable); the
+  first service was created in Frankfurt from the older commit, and a Blueprint sync cannot change region, so it
+  was deleted and recreated in Singapore. If a future sync reports a region error, delete and recreate the service.
+- Email is not required for signup/login. Without RESEND_API_KEY + a verified sender, password-reset mail is
+  written to the container outbox and not delivered (the container is ephemeral, so it is effectively lost).
+  Verify a sending domain in Resend and set MAIL_FROM + RESEND_API_KEY in Render to enable it.
+- `WEB_ORIGIN` on Render must stay equal to the Worker origin, otherwise state-changing API calls return 403.
+- Free limits: Cloudflare Worker 100k requests/day; Render sleeps after 15 idle minutes (the cron keeps it
+  warm within 750 instance-hours/month); Neon 100 CU-hours and 1 GB storage per project.
+
+Live test scripts: `node tests/live-check.mjs` (browser signup/start, cleans up) and `node tests/live-run.mjs`
+(full 25-question run with share/revoke, cleans up).
