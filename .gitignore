@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env
+*.local
+
+# local runtime data: recordings, the dev outbox, the database volume
+.data/
+
+# scratch logs
+*.log
+*.out
+*.err
+
+# reference material: the original's screenshots and edge maps derived from them
+# are never shipped (see replica/recon.md, "Screenshots are reference")
+replica/screens/
+replica/diffs/

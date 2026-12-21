@@ -1,0 +1,17 @@
+import { createRequire } from 'node:module';
+const require = createRequire('Z:/training/fitbod-clone/package.json');
+const { chromium } = require('playwright');
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto('http://127.0.0.1:5173/app/login', { waitUntil: 'networkidle' }).catch(() => {});
+await page.goto('http://127.0.0.1:5173/login', { waitUntil: 'networkidle' });
+await page.getByRole('tab', { name: 'Sign in' }).click();
+await page.fill('#email', 'demo+1797027210988@example.com');
+await page.fill('#password', 'correct-horse-9');
+await page.click('button[type=submit]');
+await page.waitForURL('http://127.0.0.1:5173/app');
+await page.goto('http://127.0.0.1:5173/result/93f51f28-fc50-4274-9185-1b835997d1f9', { waitUntil: 'networkidle' });
+await page.waitForTimeout(1200);
+await page.screenshot({ path: 'Z:/training/det-clone/web/public/img/product-result.png' });
+console.log('hero captured');
+await browser.close();

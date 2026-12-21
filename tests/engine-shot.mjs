@@ -1,0 +1,16 @@
+import { createRequire } from 'node:module';
+const require = createRequire('Z:/training/fitbod-clone/package.json');
+const { chromium } = require('playwright');
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto('http://127.0.0.1:5173/login', { waitUntil: 'networkidle' });
+await p.getByRole('tab', { name: 'Sign in' }).click();
+await p.fill('#email', 'demo+1797027210988@example.com');
+await p.fill('#password', 'correct-horse-9');
+await p.click('button[type=submit]');
+await p.waitForURL('http://127.0.0.1:5173/app');
+await p.goto('http://127.0.0.1:5173/admin', { waitUntil: 'networkidle' });
+await p.waitForTimeout(800);
+await p.screenshot({ path: 'Z:/training/det-clone/replica/clone-screens/S28-admin-engine.png' });
+console.log('shot admin engine');
+await b.close();

@@ -1,0 +1,15 @@
+import { createRequire } from 'node:module';
+const require = createRequire('Z:/training/fitbod-clone/package.json');
+const { chromium } = require('playwright');
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto('http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
+await p.waitForTimeout(800);
+await p.screenshot({ path: 'Z:/training/det-clone/replica/clone-screens/S00-landing-1440.png' });
+const m = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const mp = await m.newPage();
+await mp.goto('http://127.0.0.1:5173/', { waitUntil: 'networkidle' });
+await mp.waitForTimeout(800);
+await mp.screenshot({ path: 'Z:/training/det-clone/replica/clone-screens/S00-landing-mobile.png' });
+console.log('landing viewport shots');
+await b.close();

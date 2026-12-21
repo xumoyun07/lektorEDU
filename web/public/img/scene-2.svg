@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="A station platform with waiting passengers">
+  <rect width="800" height="500" fill="#e0e7ff"/>
+  <circle cx="640" cy="110" r="46" fill="#fde68a" opacity="0.9"/>
+  <rect y="330" width="800" height="170" fill="#e5e7eb"/>
+  <rect x="80" y="200" width="150" height="130" fill="#c8d3e8"/>
+  <rect x="250" y="160" width="120" height="170" fill="#aebbd6"/>
+  <rect x="400" y="230" width="180" height="100" fill="#c8d3e8"/>
+  <rect x="610" y="180" width="120" height="150" fill="#aebbd6"/>
+  <rect x="96" y="216" width="26" height="26" fill="#7d8bab"/>
+  <rect x="150" y="216" width="26" height="26" fill="#7d8bab"/>
+  <rect x="266" y="180" width="26" height="26" fill="#7d8bab"/>
+  <rect x="320" y="180" width="26" height="26" fill="#7d8bab"/>
+  <circle cx="470" cy="300" r="18" fill="#0f766e"/>
+  <rect x="456" y="318" width="28" height="60" rx="8" fill="#0f766e"/>
+  <circle cx="560" cy="304" r="14" fill="#334155"/>
+  <rect x="548" y="318" width="24" height="52" rx="8" fill="#334155"/>
+  <rect x="0" y="470" width="800" height="30" fill="#cbb994" opacity="0.6"/>
+</svg>

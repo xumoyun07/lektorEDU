@@ -1,0 +1,229 @@
+# Build log
+
+One line per screen, plus what was harder than it looked. Dates are build days.
+
+## M0 - stack proof (2026-12-12)
+
+| screen | state | note |
+| --- | --- | --- |
+| S03 auth | done | sign up, sign in, sign out. Email verification is not built yet. |
+| S06 home | done | attempts list, best score, the honesty notice, start button. |
+| S12 item shell | done | all 19 types render through 8 payload views; recording, TTS for listening, word counts. |
+| S21 result | done | gauge, 8 subscores, disclosure, share link, per-item review. |
+| S25b public share | added | a screen the original does not have; replaces the institution portal. |
+
+## What was harder than it looked
+
+- **One transaction per answer.** The first version served the next item through a second pool
+  connection while the answer transaction was still open. Under load that wedges: an idle-in-transaction
+  backend held a row lock and every later request queued behind it. Fixed by passing the transaction
+  client into the item picker, and by setting `idle_in_transaction_session_timeout` on the database.
+- **Item types vs the enum.** The picker had a type list with `write_prompt` in it (a payload kind, not a
+  type), so the tenth question tried to insert an enum value that does not exist. There is now a boot
+  check that compares the type list with `enum_range(null::item_type)` and refuses to start on drift.
+- **Origins.** The SPA is served on `127.0.0.1:5173`, cookies were set for `localhost:5173`, and the
+  origin allowlist rejected `127.0.0.1` with a 403 that looked like a broken login. The allowlist now
+  includes both spellings of loopback in development.
+- **Vite root.** `--config web/vite.config.ts` still uses the process cwd as the project root, so the
+  dev server returned 404 for every route until `root` was set explicitly to the config's folder.
+
+## Known gaps (honest list)
+
+- Writing and speaking are scored by a **local rubric**, not by a model: length, lexical variety,
+  cohesion markers, sentence discipline, plus delivery for speaking. It is deterministic and offline,
+  and it is the weakest part of the product. The LLM path is the next milestone.
+- Listening items speak their sentence with the browser's speech synthesis, and the sentence travels in
+  the item payload. Anyone reading the network tab can see it. Fine for a local practice tool, not fine
+  for anything competitive.
+- No email verification, no password reset, no delete-account screen, no admin panel, no certificate PDF,
+  no PWA, no RU interface yet.
+- Recording is audio per answer plus a camera preview; there is no session video and no 30-second snapshot.
+
+## M1 - model grading and the admin panel (2026-12-12)
+
+| piece | state | note |
+| --- | --- | --- |
+| Model grading | done | DeepSeek first, Gemini second, three retries each, then the offline rubric. Free-text items stay `pending` while the run is live and are graded at submit. |
+| Verdict cache | done | `scoring_cache`, keyed on item + prompt version + answer text. The same words never cost twice. |
+| Admin - items | partial | 39 items listed, publish and retire from the UI. Creating and editing still happens in the seed script. |
+| Admin - attempts | partial | every run, its status, score and which engine graded it. No forced rescore yet. |
+| Result screen | done | polls while `scoring`, then renders the score. |
+
+### How the model path is proven without a key
+
+`tests/llm-test.mjs` starts a stub on port 5599 that speaks the DeepSeek chat format, points the API at it
+with `DEEPSEEK_BASE_URL`, and asserts ten things: the submit succeeds, the verdict is parsed into points,
+the same answer costs one call and not two, the cache row is written, the model name is recorded, and a
+dead provider retries three times then falls back to the offline rubric without failing the submit.
+
+```
+node node_modules/tsx/dist/cli.mjs tests/llm-test.mjs   # 10 passed
+```
+
+Two real bugs came out of this milestone: a Postgres parameter used both as an enum and as text
+(`inconsistent types deduced for parameter $6`), and a flaky test that assumed an empty cache while
+repeated runs reused identical answer text.
+## M2 - the account lifecycle (2026-12-12)
+
+| piece | state | note |
+| --- | --- | --- |
+| S04 verify | done | token mail, `/verify?token=`, a used link is rejected |
+| S05 forgot / reset | done | always 202 (no account leak), one-hour single-use link, reset signs every device out |
+| S24 settings | done | name, country, locale, password change, JSON export, password-confirmed delete |
+| S28 admin | done | create a draft from a per-type template, publish, retire, and a rescore that re-runs the grader |
+| Mail | partial | Resend when `RESEND_API_KEY` is set, otherwise a file outbox in `.data/outbox` whose link the UI shows |
+
+### What this cost
+
+- A stale API process kept port 5555 after a restart, so the new routes answered 404 and the test failed
+  for the wrong reason. `Get-NetTCPConnection -LocalPort 5555 | Stop-Process` before every restart now.
+- `tests/auth-test.mjs` covers 22 assertions: signup to verified, an unknown email still gets 202, the old
+  password dies after a reset, export returns data, delete needs the password, admin create/publish works,
+  a plain user gets 403 from admin routes, and a deleted account cannot sign in.
+
+```
+node tests/auth-test.mjs   # 22 passed
+```
+## M2.5 - the pre-test gate (2026-12-12)
+
+| piece | state | note |
+| --- | --- | --- |
+| S14 setup | done | the rules in plain words, a real camera and microphone check with a live preview, an explicit consent box, then the run starts |
+
+The `Start a practice run` button no longer creates an attempt straight away: it goes to `/start`, and the
+attempt is created only after the candidate has seen the rules and ticked the box. A run interrupted by a
+closed tab still resumes, because the 409 from the API sends them back to their open attempt.
+## M3 - certificate, mail and Russian (2026-12-12)
+
+| piece | state | note |
+| --- | --- | --- |
+| S23 certificate | done | print-ready page: name, overall, eight subscores, verification code, date, the honesty footer. The browser's print dialog makes the PDF. |
+| Public certificate | done | `/s/:slug/certificate` renders the same document from the share link, so a code in a CV can be checked by anyone. |
+| Result mail | done | sent after scoring with the score in the subject; share links send their own mail. Resend or the file outbox. |
+| EN / RU | partial | a 60-key dictionary and a toggle in the top bar; the candidate loop (auth, home, setup, the item shell) is translated, result and admin are not. |
+
+The certificate carries no photo. The reference product puts the ID photo on it, and we do not collect one, so
+the verification code is the thing that makes it checkable. Saying that out loud on the document is cheaper
+than pretending.
+## M4 - Russian everywhere a candidate looks, and the diff (2026-12-12)
+
+Result and settings joined the dictionary, and the top bar with them, so the whole candidate surface is EN or
+RU: auth, home, setup, item shell, result, certificate link, settings, nav. The admin panel stays English
+because only the owner reads it.
+
+### The layout diff, and why its number is low
+
+`imgdiff.py` compared the one public surface that exists - the marketing home - with the clone's sign-in
+screen: 11.0 desktop, 10.7 mobile, both "different". That is correct and expected: theirs is a landing page,
+ours is a form, and the clone has no landing page yet. Folding layout in at 20% drops the overall score from
+83.3 to 68.8, which is the honest arithmetic for the two pictures that exist, not a verdict on the product UI.
+
+The product screens of the original - item shell, result page, share dialog - cannot be captured without an
+account, and creating one is not something this pack does. The help-centre page returned a Cloudflare bot
+wall, so it was deleted rather than scored.
+
+Full write-up: `replica/parity.md`.
+## M5 - the five gaps (2026-12-12)
+
+| piece | state | note |
+| --- | --- | --- |
+| S00 landing | done | `/` is now a public landing: hero with a real product screenshot, the two complaints, three steps, a feature table, five FAQ entries, a call to action, the disclaimer in the footer. No fake proof. |
+| S25 help | done | 15 answers with a client-side search, plus a ticket form writing to `support_tickets` (new table, migration 002). |
+| Sidebar | done | the app moved to `/app` behind a sidebar: runs, new run, help, settings, admin. Collapses to a scroll strip under 860px. |
+| Still capture | done | a photo from the live preview, uploaded, stored with the answer, shown in the result review. |
+| Scoring status | partial | a scoring state that says "ready in under a minute" instead of a 48 hour countdown. |
+
+The landing alone moved the layout score from 11.0 to 31.0 desktop and 10.7 to 20.6 mobile, and the overall
+number from 68.8 to 76.3. Feature parity walked from 83.3 to 88.9 as four `partial` rows closed.
+
+`/api/support` is public and rate limited to five an hour per address; the ticket lands in the admin panel's
+table, which still has no screen of its own - it is visible through the API only.
+
+## M6 - retention, tickets, bilingual landing (2026-12-12)
+
+| piece | state | note |
+| --- | --- | --- |
+| Retention job | done | every 6 hours: deletes recordings older than 30 days, expired sessions, spent tokens, and closes runs abandoned for a week. Idempotent, and a plain user cannot trigger it. |
+| Admin: support | done | a third tab listing tickets, with a "run retention now" button that prints what it removed. |
+| Landing | done | English and Russian, one copy file per language, no duplicated markup. |
+
+`tests/retention-test.mjs`: 7 assertions - a 90 day old file is deleted, a fresh one survives, the byte count
+is reported, a second run deletes nothing, and a non-admin gets 403.
+
+```
+node tests/retention-test.mjs   # 7 passed
+```
+
+The scoring engine now announces itself at boot: `[scoring] model grading on` or `offline rubric (no model
+key configured)`, so there is no guessing about which path a result took.
+## M7 - the scoring switch (2026-12-12)
+
+| piece | state | note |
+| --- | --- | --- |
+| SCORING_MODE | done | auto / model / rubric. `model` exits at boot without a key, so a downgrade cannot be silent. |
+| Health | done | `/api/health` returns engine, mode, providers and fallback. |
+| Admin pill | done | the header shows what will grade the next free-text answer. |
+| Live probe | done | `tests/live-llm.mjs` runs the real provider and the cache, six assertions. Without a key it exits 2 with a sentence, not a stack trace. |
+| Cost | done | per-call token usage priced from `LLM_PRICE_IN` / `LLM_PRICE_OUT`. |
+
+Not done and not pretendable: the live probe has never run against a real provider, because there is no
+key on this machine. `tests/llm-test.mjs` proves the plumbing - parsing, retries, cache, fallback - and
+cannot prove the model's judgement.
+## M8 - the key arrived, and the model path is real (2026-12-12)
+
+`tests/live-llm.mjs`, against the real provider:
+
+```
+ok   a verdict came back: 10/10 from gemini-3.5-flash-lite
+ok   first call took 1193 ms
+ok   the second identical call returned a verdict
+ok   the second call was served from cache: gemini-3.5-flash-lite (cached)
+ok   cache hit took 2 ms
+ok   the same answer got the same number twice
+ok   scoring_cache holds 100 verdicts
+7 passed, 0 failed
+```
+
+Database after the suite: **30 attempts** scored by `lektor-llm+rubric`, **210 answers** graded by the model,
+100 cached verdicts. The whole suite - smoke, auth, retention, stub - still green with the model in the loop.
+
+What the live run cost me in assumptions: DeepSeek 402 (no balance), two Gemini model names retired, the
+`flash-latest` alias timing out past 60 s. All three are now handled in code: provider parking, configurable
+timeout, and a default that was measured rather than guessed.
+### DeepSeek, an hour later
+
+The account was topped up, so the 402 is gone:
+
+```
+GET /user/balance -> 200, is_available true, total_balance 4.36 USD
+POST /chat/completions -> 200 in 173 ms
+served by model: deepseek-flash (the deepseek-chat alias resolves there)
+tokens: 114 in, 39 out, 153 total
+```
+
+After restarting the API (parking is per process) DeepSeek is primary again and the live probe reports it:
+9/10 in 634 ms, cache hit in 2 ms, seven assertions green. A full smoke attempt through the app also passed,
+with 10 model-graded answers and a 120 overall.
+
+Cost: the balance read 4.36 USD before the run and 4.36 USD after. At two decimal places an attempt does
+not move it, which is the honest way of saying it costs well under a cent.
+## M9 - strict mode (2026-12-12)
+
+`SCORING_MODE=model`. Both sides proven:
+
+```
+# with the key
+[scoring] engine=model mode=model providers=deepseek-chat,gemini-3.5-flash-lite
+{"ok":true,"db":true,"scoring":{"mode":"model","engine":"model","parked":[]...}}
+
+# without it, from a directory with no .env
+[scoring] SCORING_MODE=model but no provider key is set. Add DEEPSEEK_API_KEY or set SCORING_MODE=auto.
+exit code: 1
+```
+
+The check happens before `app.listen`, so a missing key means the process never opens a port. Every suite was
+re-run with the switch on: smoke 20, auth 22, retention 7, stub 10, live 7 - all green, tsc 0, build 349 KB.
+
+A testing trap worth writing down: in PowerShell `$env:X=''` **removes** the variable, so `.env` fills it back
+and a no-key test silently tests nothing. The honest way to prove the guard is to run from a directory with
+no `.env` at all, which is what the output above does.
