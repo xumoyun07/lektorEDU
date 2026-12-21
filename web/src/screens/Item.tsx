@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Item } from '../api.ts';
 import { Recorder } from './Recorder.tsx';
+import { useI18n } from '../App.tsx';
 
 type Answer = { response: unknown; mediaKey?: string };
 
 function wordCount(text: string): number {
   return text.trim() ? text.trim().split(/\s+/).length : 0;
+}
+
+function wordLabel(n: number, lang: string, t: (key: string) => string): string {
+  if (lang === 'en') return n === 1 ? t('item.word') : t('item.words');
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return t('item.word');
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return t('item.wordsFew');
+  return t('item.words');
 }
 
 function splitSentences(passage: string): string[] {
@@ -27,6 +37,7 @@ export function ItemView({
   isLast?: boolean;
 }) {
   const p = item.payload;
+  const { t, lang } = useI18n();
   const [choice, setChoice] = useState<number | null>(null);
   const [choices, setChoices] = useState<number[]>([]);
   const [text, setText] = useState('');
@@ -182,7 +193,7 @@ export function ItemView({
           <p className="gap-line" style={{ marginBottom: 12 }}>
             {p.before} <span className="gap-slot">{p.prefix}</span>
             <input
-              aria-label={`Missing ${p.blanks} letters`}
+              aria-label={t('item.missingLetters').replace('{n}', String(p.blanks))}
               type="text"
               value={text}
               onChange={event => setText(event.target.value)}
@@ -194,7 +205,7 @@ export function ItemView({
             />
             {p.after}
           </p>
-          <p className="tiny muted">Type only the missing letters. {p.blanks} of them are missing.</p>
+          <p className="tiny muted">{t('item.missingSentence').replace('{n}', String(p.blanks))}</p>
         </>
       )}
 
@@ -209,7 +220,7 @@ export function ItemView({
                 <span key={'g' + index} style={{ whiteSpace: 'nowrap' }}>
                   <span className="gap-slot">{segment.prefix}</span>
                   <input
-                    aria-label={`Missing ${segment.blanks} letters, gap ${gapIndex + 1}`}
+                    aria-label={t('item.missingGap').replace('{n}', String(segment.blanks)).replace('{k}', String(gapIndex + 1))}
                     type="text"
                     value={texts[gapIndex] ?? ''}
                     onChange={event => {
@@ -248,7 +259,7 @@ export function ItemView({
               </button>
             ))}
           </div>
-          <p className="tiny muted" style={{ marginTop: 10 }}>Pick the sentence in the passage that answers the question.</p>
+          <p className="tiny muted" style={{ marginTop: 10 }}>{t('item.pickSentence')}</p>
         </>
       )}
 
@@ -256,14 +267,14 @@ export function ItemView({
         <>
           <h2 style={{ marginBottom: 14 }}>{p.prompt}</h2>
           <div className="row" style={{ marginBottom: 14 }}>
-            <button className="btn secondary" type="button" onClick={speak}>Play the sentence</button>
-            <span className="tiny muted">You can replay it as often as you like.</span>
+            <button className="btn secondary" type="button" onClick={speak}>{t('item.play')}</button>
+            <span className="tiny muted">{t('item.playHint')}</span>
           </div>
           <textarea
-            aria-label="Type what you hear"
+            aria-label={t('item.typeWhat')}
             value={text}
             onChange={event => setText(event.target.value)}
-            placeholder="Type the sentence you heard..."
+            placeholder={t('item.typePlaceholder')}
           />
         </>
       )}
@@ -279,10 +290,10 @@ export function ItemView({
               onClick={speak}
               disabled={replays >= (p.maxReplays ?? 2)}
             >
-              {replays === 0 ? 'Play the dialogue' : 'Play again'}
+              {replays === 0 ? t('item.playDialogue') : t('item.playAgain')}
             </button>
             <span className="tiny muted">
-              {Math.max(0, (p.maxReplays ?? 2) - replays)} replay(s) left
+              {Math.max(0, (p.maxReplays ?? 2) - replays)} {t('item.replaysLeft')}
             </span>
           </div>
           <div className="options" role="group" aria-label={p.prompt}>
@@ -306,13 +317,13 @@ export function ItemView({
           <h2 style={{ marginBottom: 14 }}>{p.prompt}</h2>
           <img className="photo" src={p.imageUrl} alt="Scene to describe" style={{ marginBottom: 14 }} />
           <textarea
-            aria-label="Your answer"
+            aria-label={t('item.yourAnswer')}
             value={text}
             onChange={event => setText(event.target.value)}
-            placeholder="Write your answer here..."
+            placeholder={t('item.writePlaceholder')}
           />
           <p className="tiny muted" style={{ marginTop: 6 }}>
-            {wordCount(text)} {wordCount(text) === 1 ? 'word' : 'words'} - aim for at least {p.minWords}
+            {wordCount(text)} {wordLabel(wordCount(text), lang, t)} - {t('item.aim')} {p.minWords}
           </p>
         </>
       )}
@@ -348,14 +359,14 @@ export function ItemView({
             <>
               <h3 style={{ marginTop: 18, marginBottom: 8 }}>{p.followUpPrompt}</h3>
               <textarea
-                aria-label="Follow-up answer"
+                aria-label={t('item.followUp')}
                 value={followUp}
                 onChange={event => setFollowUp(event.target.value)}
-                placeholder="Follow-up answer..."
+                placeholder={t('item.followUpPlaceholder')}
                 style={{ minHeight: 110 }}
               />
               <p className="tiny muted" style={{ marginTop: 6 }}>
-                {wordCount(followUp)} {wordCount(followUp) === 1 ? 'word' : 'words'} - aim for at least {p.followUpMinWords ?? 50}
+                {wordCount(followUp)} {wordLabel(wordCount(followUp), lang, t)} - {t('item.aim')} {p.followUpMinWords ?? 50}
               </p>
             </>
           )}
@@ -380,7 +391,7 @@ export function ItemView({
 
       <div className="row" style={{ marginTop: 22, justifyContent: 'flex-end' }}>
         <button className="btn" type="button" onClick={next} disabled={!ready || busy}>
-          {busy ? 'Saving...' : isLast ? 'Finish and see your result' : 'Next question'}
+          {busy ? t('item.saving') : isLast ? t('item.last') : t('item.next')}
         </button>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.ts';
 import { useI18n, useSession } from '../App.tsx';
@@ -15,6 +15,11 @@ export function SettingsScreen() {
   const [next, setNext] = useState('');
   const [password, setPassword] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const savedTimer = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (savedTimer.current) window.clearTimeout(savedTimer.current);
+  }, []);
 
   async function saveProfile(event: React.FormEvent) {
     event.preventDefault();
@@ -23,6 +28,8 @@ export function SettingsScreen() {
       const out = await api.updateMe({ full_name: name, country: country ? country.toUpperCase() : null, locale: lang });
       setUser({ ...user!, ...out.user });
       setSaved(t('settings.saved'));
+      if (savedTimer.current) window.clearTimeout(savedTimer.current);
+      savedTimer.current = window.setTimeout(() => setSaved(null), 4000);
     } catch {
       setError(t('settings.saveError'));
     }

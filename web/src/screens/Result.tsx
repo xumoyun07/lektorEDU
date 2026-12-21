@@ -58,6 +58,7 @@ export function ResultScreen() {
   const [scores, setScores] = useState<Scores | null>(null);
   const [items, setItems] = useState<ResultItem[]>([]);
   const [slug, setSlug] = useState<string | null>(null);
+  const [shareId, setShareId] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scoring, setScoring] = useState(true);
@@ -75,6 +76,7 @@ export function ResultScreen() {
             setScores(r.scores);
             setItems(r.items);
             setSlug(r.share ? r.share.slug : null);
+            setShareId(r.share ? r.share.id : null);
             setScoring(false);
             return;
           }
@@ -90,6 +92,14 @@ export function ResultScreen() {
     };
   }, [id, t]);
 
+  async function revoke() {
+    if (!shareId) return;
+    await api.revokeShare(shareId).catch(() => {});
+    setShareId(null);
+    setSlug(null);
+    setShared(false);
+  }
+
   async function share() {
     if (!id) return;
     if (slug) {
@@ -99,6 +109,7 @@ export function ResultScreen() {
     }
     const out = await api.share(id);
     setSlug(out.slug);
+    setShareId(out.id);
     setShared(true);
     await navigator.clipboard?.writeText(window.location.origin + '/s/' + out.slug).catch(() => {});
   }
@@ -127,7 +138,7 @@ export function ResultScreen() {
         </div>
         <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
           <span className="pill">{items.length} {t('result.answered')}</span>
-          <span className="pill">{total.toFixed(0)} {t('result.of')} {items.length * 10}</span>
+          <span className="pill">{total.toFixed(0)} {t('result.of')} {items.length * 10} {t('result.points')}</span>
         </div>
         <div className="notice" style={{ marginTop: 20, textAlign: 'left' }}>
           {t('result.disclosure')}
@@ -162,6 +173,7 @@ export function ResultScreen() {
               {window.location.origin}/s/{slug}
             </code>
             <button className="btn secondary" type="button" onClick={share}>{t('result.copy')}</button>
+            <button className="btn ghost" type="button" onClick={revoke}>{t('result.revoke')}</button>
           </div>
         ) : (
           <div className="row">
@@ -190,6 +202,15 @@ export function ResultScreen() {
                     src={'/api/media/' + (item.response as { snapshotKey: string }).snapshotKey}
                     alt="Photo taken during this answer"
                     style={{ width: 96, height: 72, objectFit: 'cover', borderRadius: 8, marginTop: 6, border: '1px solid var(--border)' }}
+                  />
+                )}
+                {typeof item.media_key === 'string' && item.media_key.length > 0 && (
+                  <audio
+                    controls
+                    preload="none"
+                    src={'/api/media/' + item.media_key}
+                    style={{ width: '100%', maxWidth: 340, marginTop: 8, display: 'block' }}
+                    aria-label={'Recorded answer to question ' + item.position}
                   />
                 )}
                 <div className="tiny muted">

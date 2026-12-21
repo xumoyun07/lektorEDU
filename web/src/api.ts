@@ -114,14 +114,15 @@ export const api = {
   answer: (id: string, payload: { position: number; response: unknown; timeMs: number; mediaKey?: string }) =>
     request<{ done: boolean; item: Item | null }>(`/attempts/${id}/answer`, { method: 'POST', body: JSON.stringify(payload) }),
   submit: (id: string) => request<{ scores: Scores; already?: boolean }>(`/attempts/${id}/submit`, { method: 'POST', body: '{}' }),
-  result: (id: string) => request<{ attempt: AttemptSummary; scores: Scores | null; items: ResultItem[]; share: { slug: string } | null; scored: boolean }>(`/attempts/${id}/result`),
+  result: (id: string) => request<{ attempt: AttemptSummary; scores: Scores | null; items: ResultItem[]; share: { id: string; slug: string } | null; scored: boolean }>(`/attempts/${id}/result`),
   adminItems: () => request<{ items: AdminItem[]; counts: Array<{ status: string; n: number }> }>('/admin/items'),
   adminSetItemStatus: (id: string, status: string) =>
     request<{ item: { id: string; status: string } }>(`/admin/items/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   adminSupport: () => request<{ tickets: SupportTicket[] }>('/admin/support'),
   adminRetention: () => request<{ report: { mediaDeleted: number; bytesFreed: number; sessionsDeleted: number; tokensDeleted: number; attemptsAbandoned: number } }>('/admin/retention', { method: 'POST', body: '{}' }),
   adminAttempts: () => request<{ attempts: AdminAttempt[] }>('/admin/attempts'),
-  share: (id: string) => request<{ slug: string }>(`/attempts/${id}/share`, { method: 'POST', body: '{}' }),
+  share: (id: string) => request<{ id: string; slug: string }>(`/attempts/${id}/share`, { method: 'POST', body: '{}' }),
+  revokeShare: (id: string) => request<void>(`/shares/${id}`, { method: 'DELETE' }),
   certificate: (id: string) => request<{ certificate: Certificate }>('/attempts/' + id + '/certificate'),
   publicCertificate: (slug: string) => request<{ certificate: Certificate }>('/public/shares/' + slug + '/certificate'),
   publicShare: (slug: string) => request<{ result: Scores & { full_name: string; created_at: string; started_at: string } }>(`/public/shares/${slug}`),

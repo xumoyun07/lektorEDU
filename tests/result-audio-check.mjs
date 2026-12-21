@@ -1,0 +1,18 @@
+import { createRequire } from 'node:module';
+const require = createRequire('Z:/training/fitbod-clone/package.json');
+const { chromium } = require('playwright');
+const b = await chromium.launch();
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto('http://127.0.0.1:5174/login?mode=login', { waitUntil: 'networkidle' });
+await p.fill('#email', process.argv[2]);
+await p.fill('#password', 'correct-horse-9');
+await p.click('button[type=submit]');
+await p.waitForURL('http://127.0.0.1:5174/app');
+await p.goto('http://127.0.0.1:5174/result/' + process.argv[3], { waitUntil: 'networkidle' });
+await p.waitForTimeout(900);
+const audios = await p.locator('audio').count();
+const labels = await p.locator('audio').evaluateAll(els => els.slice(0, 3).map(e => e.getAttribute('aria-label')));
+console.log('audio elements:', audios, '| labels:', JSON.stringify(labels));
+console.log('points pill:', (await p.locator('.pill').allInnerTexts()).join(' | '));
+await p.screenshot({ path: 'Z:/training/det-clone/replica/ui-audit/after/result-m1440.png' });
+await b.close();

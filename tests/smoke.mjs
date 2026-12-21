@@ -49,9 +49,11 @@ let served = 1;
 const seenTypes = new Set();
 while (item) {
   seenTypes.add(item.type);
+  const answer = answerFor(item);
   const out = await call('POST', `/api/attempts/${attemptId}/answer`, {
     position: item.position,
-    response: answerFor(item),
+    response: answer,
+    ...(answer.mediaKey ? { mediaKey: answer.mediaKey } : {}),
     timeMs: 4000,
   });
   if (out.status !== 200) {
@@ -76,6 +78,7 @@ assert(s.conversation === Math.round((s.speaking + s.listening) / 2), 'conversat
 
 const result = await call('GET', `/api/attempts/${attemptId}/result`);
 assert(result.status === 200 && result.json.items.length === 25, 'result page lists 25 answers');
+assert(result.json.items.some(i => typeof i.media_key === 'string' && i.media_key.length > 0), 'speaking answer carries its recording key for review');
 
 const certBefore = await call('GET', `/api/attempts/${attemptId}/certificate`);
 assert(certBefore.status === 200 && certBefore.json.certificate.scores.overall === s.overall, 'certificate carries the same overall score');
@@ -94,6 +97,12 @@ assert(certAfterShare.json.certificate.verification === slug, 'once shared, the 
 
 const publicCert = await fetch(`${base}/api/public/shares/${slug}/certificate`).then(r => r.json());
 assert(publicCert.certificate.scores.overall === s.overall, 'the public certificate matches');
+
+const revoked = await call('DELETE', `/api/shares/${share.json.id}`);
+assert(revoked.status === 204, 'owner can revoke the share link');
+const deadLink = await fetch(`${base}/api/public/shares/${slug}`, { signal: AbortSignal.timeout(5000) });
+assert(deadLink.status === 404, 'revoked link is dead');
+
 
 const outbox = await fetch(`${base}/api/dev/outbox`).then(r => r.json());
 const resultMail = (outbox.mails ?? []).find(m => m.to === email && /result is ready/i.test(m.subject));

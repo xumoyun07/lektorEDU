@@ -35,7 +35,8 @@ export async function sendMail(mail: Mail): Promise<{ mode: 'resend' | 'file'; d
 
   const id = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
   fs.writeFileSync(path.join(outbox, `${id}.json`), JSON.stringify({ ...mail, sentAt: new Date().toISOString() }, null, 2));
-  if (mail.link) console.log(`[mail] ${mail.subject} -> ${mail.to}\n       ${mail.link}`);
+  // the link stays in the outbox file: real links in a stdout log are a leak
+  console.log(`[mail] ${mail.subject} -> ${mail.to} (written to .data/outbox; DEV_OUTBOX=1 to view)`);
   return { mode: 'file', delivered: false };
 }
 
@@ -54,4 +55,3 @@ export function readOutbox(limit = 20): Mail[] {
     }
   }).filter((mail): mail is Mail => mail !== null);
 }
-

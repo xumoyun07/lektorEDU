@@ -243,3 +243,20 @@ Fixed from the findings:
 - truthful copy about what is recorded, language switch for signed-out visitors, html lang, localised dates.
 
 Suites after: tsc 0, smoke 20, auth 22, retention 7, llm stub 10, new-kinds 12 - all green; build 356.9 KB.
+## M11 - audit follow-up, items 1 and 2 (2026-12-21)
+
+1. Truth about recording:
+   - the result review now plays back every stored spoken answer (`<audio controls>` from /api/media/<key>);
+     the home notice "recorded so you can review them" is now literally true;
+   - the server accepts the recording key either top-level or inside response (older clients);
+   - result pill says "215 of 250 points"; settings "saved" clears after 4 s;
+   - mailer no longer prints live verification/reset links to stdout, only that they were written to the outbox.
+2. i18n to the end:
+   - Verify, Forgot/Reset, Share, Certificate, Help (all 15 articles), Item labels and Recorder labels translated EN/RU;
+   - dates use ru-RU/en-GB on Home, Share and Certificate;
+   - language button now shows the target language endonym ("Русский"/"English") and `?lang=en|ru` is honoured;
+   - Help article "Can I delete a shared link?" made true: share POST/result now return the share id and the result
+     page has a Revoke link button (DELETE /api/shares/:id); smoke asserts the dead link returns 404;
+   - Russian plural for word counters (слово/слова/слов); verify failure no longer renders a raw key.
+
+Suites: tsc 0, smoke 20+ (with revoke and audio-key assertions), build 372.4 KB (114.5 KB gzip).

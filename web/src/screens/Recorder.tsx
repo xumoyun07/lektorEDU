@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.ts';
+import { useI18n } from '../App.tsx';
 
 type Answer = { mediaKey: string; durationMs: number; transcript?: string; snapshotKey?: string };
 
@@ -19,6 +20,7 @@ export function Recorder({
   seconds: number;
   onReady: (answer: Answer | null) => void;
 }) {
+  const { t } = useI18n();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -78,7 +80,7 @@ export function Recorder({
           onReady(answer);
           setState('done');
         } catch {
-          setError('Could not save the recording. Try again.');
+          setError(t('rec.recordError'));
           setState('idle');
         }
       };
@@ -115,7 +117,7 @@ export function Recorder({
       }
     } catch {
       setState('denied');
-      setError('The microphone and camera are blocked. Allow them in the browser, then try again.');
+      setError(t('item.micBlocked'));
     }
   }
 
@@ -134,7 +136,7 @@ export function Recorder({
       const { key } = await api.upload(blob, 'png');
       setSnapshotKey(key);
     } catch {
-      setError('Could not save the photo.');
+      setError(t('rec.photoError'));
     }
   }
 
@@ -167,25 +169,24 @@ export function Recorder({
         <video ref={videoRef} className="cam" muted playsInline aria-label="Camera preview" />
         <div style={{ flex: 1 }}>
           <div className="row" style={{ gap: 10 }}>
-            {state === 'idle' && <button className="btn" type="button" onClick={start}>Record answer</button>}
-            {state === 'denied' && <button className="btn" type="button" onClick={start}>Try again</button>}
+            {state === 'idle' && <button className="btn" type="button" onClick={start}>{t('rec.record')}</button>}
+            {state === 'denied' && <button className="btn" type="button" onClick={start}>{t('rec.tryAgain')}</button>}
             {state === 'recording' && (
               <button className="btn" type="button" onClick={stop} style={{ fontVariantNumeric: 'tabular-nums' }}>
                 <span className="dot" aria-hidden="true" />
-                <span style={{ minWidth: '8.5ch', textAlign: 'left' }}>Stop {elapsed}s / {seconds}s</span>
+                <span style={{ minWidth: '8.5ch', textAlign: 'left' }}>{t('rec.stop')} {elapsed}s / {seconds}s</span>
               </button>
             )}
-            {state === 'uploading' && <span className="muted small">Saving your answer...</span>}
+            {state === 'uploading' && <span className="muted small">{t('rec.saving')}</span>}
             {(state === 'idle' || state === 'recording') && (
               <button className="btn secondary" type="button" onClick={takeSnapshot}>
-                {snapshotKey ? 'Photo taken' : 'Take a photo'}
+                {snapshotKey ? t('rec.taken') : t('rec.photo')}
               </button>
             )}
-            {state === 'done' && <button className="btn secondary" type="button" onClick={reset}>Record again</button>}
+            {state === 'done' && <button className="btn secondary" type="button" onClick={reset}>{t('rec.again')}</button>}
           </div>
           <p className="tiny muted" style={{ marginTop: 10 }}>
-            The camera preview is visible while you record. Only your spoken answer is saved with the result,
-            and you can listen to it again; nobody else sees it.
+            {t('rec.hint')}
           </p>
           {error && <p className="error" role="alert">{error}</p>}
         </div>

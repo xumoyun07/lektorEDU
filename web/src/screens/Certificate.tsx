@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, type Certificate } from '../api.ts';
-
-const dateFmt = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long' });
+import { LanguageButton, useI18n } from '../App.tsx';
 
 function Document({ data }: { data: Certificate }) {
+  const { t, lang } = useI18n();
+  const dateFmt = new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-GB', { dateStyle: 'long' });
   const rows: Array<[string, number]> = [
-    ['Reading', data.scores.reading],
-    ['Writing', data.scores.writing],
-    ['Speaking', data.scores.speaking],
-    ['Listening', data.scores.listening],
-    ['Literacy', data.scores.literacy],
-    ['Comprehension', data.scores.comprehension],
-    ['Conversation', data.scores.conversation],
-    ['Production', data.scores.production],
+    ['skill.reading', data.scores.reading],
+    ['skill.writing', data.scores.writing],
+    ['skill.speaking', data.scores.speaking],
+    ['skill.listening', data.scores.listening],
+    ['skill.literacy', data.scores.literacy],
+    ['skill.comprehension', data.scores.comprehension],
+    ['skill.conversation', data.scores.conversation],
+    ['skill.production', data.scores.production],
   ];
 
   return (
@@ -23,21 +24,21 @@ function Document({ data }: { data: Certificate }) {
           <span className="brand-mark" aria-hidden="true">l</span>
           lektor <span className="tag">EDU</span>
         </div>
-        <div className="tiny muted">English proficiency estimate</div>
+        <div className="tiny muted">{t('cert.kind')}</div>
       </header>
 
       <h1 className="cert-name">{data.name}</h1>
-      <p className="muted small">took the 25-question adaptive run on {dateFmt.format(new Date(data.date))}</p>
+      <p className="muted small">{t('cert.took')} {dateFmt.format(new Date(data.date))}</p>
 
       <div className="cert-score">
         <div className="cert-overall">{data.scores.overall}</div>
-        <div className="tiny muted">out of 160</div>
+        <div className="tiny muted">{t('cert.outOf')}</div>
       </div>
 
       <div className="cert-grid">
         {rows.map(([label, value]) => (
           <div key={label} className="cert-row">
-            <span className="small">{label}</span>
+            <span className="small">{t(label)}</span>
             <strong className="small">{value}</strong>
           </div>
         ))}
@@ -45,14 +46,9 @@ function Document({ data }: { data: Certificate }) {
 
       <footer className="cert-foot">
         <div className="tiny">
-          {data.verification
-            ? 'Verification code: ' + data.verification
-            : 'Private result: make a share link to give this a verification code.'}
+          {data.verification ? t('cert.verified') + ' ' + data.verification : t('cert.private')}
         </div>
-        <div className="tiny muted" style={{ marginTop: 8 }}>
-          Self-administered practice estimate. Not a proctored certification and not a score from any other
-          test. The camera preview was on while the candidate spoke, and spoken answers were recorded.
-        </div>
+        <div className="tiny muted" style={{ marginTop: 8 }}>{t('cert.footer')}</div>
       </footer>
     </article>
   );
@@ -60,22 +56,26 @@ function Document({ data }: { data: Certificate }) {
 
 export function CertificateScreen() {
   const { id } = useParams<{ id: string }>();
+  const { t } = useI18n();
   const [data, setData] = useState<Certificate | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
-    api.certificate(id).then(r => setData(r.certificate)).catch(() => setError('No certificate for that run yet.'));
-  }, [id]);
+    api.certificate(id).then(r => setData(r.certificate)).catch(() => setError(t('cert.no')));
+  }, [id, t]);
 
   if (error) return <main className="center"><p className="error">{error}</p></main>;
-  if (!data) return <main className="center"><p className="muted">Preparing the certificate...</p></main>;
+  if (!data) return <main className="center"><p className="muted">{t('cert.preparing')}</p></main>;
 
   return (
     <main>
       <div className="no-print row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
-        <Link className="btn secondary" to={'/result/' + id}>Back to the result</Link>
-        <button className="btn" type="button" onClick={() => window.print()}>Print or save as PDF</button>
+        <Link className="btn secondary" to={'/result/' + id}>{t('cert.back')}</Link>
+        <div className="row">
+          <LanguageButton />
+          <button className="btn" type="button" onClick={() => window.print()}>{t('cert.print')}</button>
+        </div>
       </div>
       <Document data={data} />
     </main>
@@ -84,6 +84,7 @@ export function CertificateScreen() {
 
 export function PublicCertificateScreen() {
   const { slug } = useParams<{ slug: string }>();
+  const { t } = useI18n();
   const [data, setData] = useState<Certificate | null>(null);
   const [missing, setMissing] = useState(false);
 
@@ -92,16 +93,20 @@ export function PublicCertificateScreen() {
     api.publicCertificate(slug).then(r => setData(r.certificate)).catch(() => setMissing(true));
   }, [slug]);
 
-  if (missing) return <main className="center"><p className="error">This certificate is not public.</p></main>;
-  if (!data) return <main className="center"><p className="muted">Opening the certificate...</p></main>;
+  if (missing) return <main className="center"><p className="error">{t('share.certMissing')}</p></main>;
+  if (!data) return <main className="center"><p className="muted">{t('cert.opening')}</p></main>;
 
   return (
     <main>
       <div className="no-print row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
-        <Link className="btn secondary" to={'/s/' + slug}>Back to the result</Link>
-        <button className="btn" type="button" onClick={() => window.print()}>Print or save as PDF</button>
+        <Link className="btn secondary" to={'/s/' + slug}>{t('cert.back')}</Link>
+        <div className="row">
+          <LanguageButton />
+          <button className="btn" type="button" onClick={() => window.print()}>{t('cert.print')}</button>
+        </div>
       </div>
       <Document data={data} />
     </main>
   );
 }
+

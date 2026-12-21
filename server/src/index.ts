@@ -338,6 +338,8 @@ app.post('/api/attempts/:id/answer', requireAuth, wrap(async (req, res) => {
   const parsed = answerBody.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'invalid_input' });
   const { position, response, timeMs, mediaKey } = parsed.data;
+  // older clients sent the recording key only inside the response object
+  const recordingKey = mediaKey ?? (typeof (response as { mediaKey?: unknown }).mediaKey === 'string' ? (response as { mediaKey: string }).mediaKey : undefined);
 
   const out = await tx(async (client) => {
     const attempt = await client.query(
@@ -370,7 +372,7 @@ app.post('/api/attempts/:id/answer', requireAuth, wrap(async (req, res) => {
           set response = $2::jsonb, time_ms = $3, media_key = $4, points = $5,
               scored_by = $6::score_source, scored_at = case when $7 then null else now() end
         where id = $1`,
-      [served.attempt_item_id, JSON.stringify(response), timeMs, mediaKey ?? null,
+      [served.attempt_item_id, JSON.stringify(response), timeMs, recordingKey ?? null,
        freeText ? null : points, freeText ? 'pending' : 'answer_key', freeText],
     );
 
@@ -554,7 +556,7 @@ app.get('/api/attempts/:id/result', requireAuth, wrap(async (req, res) => {
       where ai.attempt_id = $1 order by ai.position`,
     [String(req.params.id)],
   );
-  const share = await one('select slug from shares where attempt_id = $1 and revoked_at is null', [String(req.params.id)]);
+  const share = await one('select id, slug from shares where attempt_id = $1 and revoked_at is null', [String(req.params.id)]);
   res.json({ attempt, scores: scores ?? null, items, share, scored: Boolean(scores) });
 }));
 
@@ -574,9 +576,9 @@ app.post('/api/attempts/:id/share', requireAuth, wrap(async (req, res) => {
   );
   if (!attempt) return res.status(404).json({ error: 'not_found' });
   if (attempt.status !== 'scored') return res.status(409).json({ error: 'not_scored' });
-  const existing = await one<{ slug: string }>('select slug from shares where attempt_id = $1', [attempt.id]);
-  if (existing) return res.json({ slug: existing.slug });
-  const rows = await q<{ slug: string }>('insert into shares (attempt_id, slug) values ($1, $2) returning slug', [attempt.id, makeSlug()]);
+  const existing = await one<{ id: string; slug: string }>('select id, slug from shares where attempt_id = $1', [attempt.id]);
+  if (existing) return res.json({ id: existing.id, slug: existing.slug });
+  const rows = await q<{ id: string; slug: string }>('insert into shares (attempt_id, slug) values ($1, $2) returning id, slug', [attempt.id, makeSlug()]);
   const link = `${config.webOrigin}/s/${rows[0].slug}`;
   sendMail({
     to: user.email,
@@ -584,7 +586,7 @@ app.post('/api/attempts/:id/share', requireAuth, wrap(async (req, res) => {
     text: `Anyone with this link sees your score and subscores, never your answers.\n\n${link}\n\nRevoke it any time from the result page.`,
     link,
   }).catch(() => {});
-  res.status(201).json({ slug: rows[0].slug });
+  res.status(201).json({ id: rows[0].id, slug: rows[0].slug });
 }));
 
 app.delete('/api/shares/:id', requireAuth, wrap(async (req, res) => {

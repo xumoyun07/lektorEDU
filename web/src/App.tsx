@@ -47,7 +47,7 @@ export function LanguageButton() {
       aria-label="Interface language"
       onClick={() => setLang(lang === 'en' ? 'ru' : 'en')}
     >
-      {lang === 'en' ? 'RU' : 'EN'}
+      {lang === 'en' ? 'Русский' : 'English'}
     </button>
   );
 }
@@ -129,6 +129,11 @@ export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [lang, setLangState] = useState<Lang>(() => {
+    const query = new URLSearchParams(window.location.search).get('lang');
+    if (query === 'en' || query === 'ru') {
+      window.localStorage.setItem('lektor_lang', query);
+      return query;
+    }
     const stored = window.localStorage.getItem('lektor_lang');
     if (stored === 'en' || stored === 'ru') return stored;
     return navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
