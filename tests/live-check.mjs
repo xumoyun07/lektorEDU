@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const require = createRequire('Z:/training/fitbod-clone/package.json');
 const { chromium } = require('playwright');
 const pg = (await import('pg')).default;
-const app = 'https://lektor-edu.oilaviy-gazna.workers.dev';
+const app = process.env.LIVE_APP_URL ?? 'https://lektor-edu.oilaviy-gazna.workers.dev';
 const email = 'live-check+' + Date.now() + '@example.com';
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 900 } });

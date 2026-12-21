@@ -2,8 +2,9 @@ node_modules
 .git
 .env
 .data
-web
+web/node_modules
 replica
 tests
 cloudflare
 *.md
+.neon

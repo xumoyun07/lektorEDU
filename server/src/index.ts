@@ -41,7 +41,9 @@ app.use((req: Request, _res: Response, next: NextFunction) => {
 // one origin, explicit, and only for state-changing calls
 app.use((req: Request, res: Response, next: NextFunction) => {
   const origin = req.headers.origin;
-  const allowed = origin ? config.webOrigins.includes(origin) : false;
+  // also accept the API's own origin: the SPA is served from this process on Render as a fallback host
+  const self = req.headers.host ? `${req.protocol}://${req.headers.host}` : null;
+  const allowed = origin ? (config.webOrigins.includes(origin) || origin === self) : false;
   if (origin && allowed) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -54,6 +56,12 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   }
   next();
 });
+
+// The SPA can also be served from this process (web/dist), which gives the app a second
+// HTTPS hostname on Render. Vite serves it in development; in the image it is built in.
+const distDir = path.resolve(process.cwd(), 'web', 'dist');
+const hasSpa = fs.existsSync(path.join(distDir, 'index.html'));
+if (hasSpa) app.use(express.static(distDir, { index: false }));
 
 const wrap = (fn: (req: Request, res: Response) => Promise<unknown>) =>
   (req: Request, res: Response, next: NextFunction) => { fn(req, res).catch(next); };
@@ -859,6 +867,17 @@ app.get('/api/health', wrap(async (_req, res) => {
   }
   res.status(db ? 200 : 503).json({ ok: db, db, scoring: scoringStatus() });
 }));
+
+// SPA fallback for routes that are not API endpoints (onrender.com fallback host).
+if (hasSpa) {
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if ((req.method === 'GET' || req.method === 'HEAD') && req.path !== '/api' && !req.path.startsWith('/api/')) {
+      res.setHeader('cache-control', 'no-cache');
+      return res.sendFile(path.join(distDir, 'index.html'));
+    }
+    next();
+  });
+}
 
 // --------------------------------------------------------------- errors
 
