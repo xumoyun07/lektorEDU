@@ -297,3 +297,12 @@ Checks: tsc 0; smoke, auth 22, retention 7, new-kinds 12, pwa-a11y 10 - green; b
 
 Suites: tsc 0; smoke, auth 22, retention 7, new-kinds 12, llm-stub 10, robustness 7 - all green; build 378.96 KB
 (116.4 KB gzip).
+## M14 - offline shell works (2026-12-21)
+
+Root cause of the empty offline page: Vite serves assets with `Vary: Origin` and module scripts send
+an Origin header, so `caches.match(request)` missed even though the entry was in the cache. The service
+worker now uses `caches.match(request, { ignoreVary: true })` for same-origin static assets and for the
+navigation fallback. Verified with the preview server killed (not emulated): reload shows the cached
+landing page ("lektor EDU ... Find out where your English actually is...").
+
+The debug instrumentation was removed; `web/public/sw.debug-original.js` and the sw-debug test scripts are gone.

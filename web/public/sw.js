@@ -3,6 +3,10 @@
 const CACHE = 'lektor-shell-v1';
 const SHELL = ['/', '/app', '/manifest.webmanifest', '/img/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
+// Vite serves assets with `Vary: Origin`, and module scripts send an Origin header,
+// so a plain cache match misses. Same-origin static assets are safe to match without Vary.
+const MATCH = { ignoreVary: true };
+
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -10,7 +14,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
+      .then(keys => Promise.all(keys.filter(key => key !== CACHE && key !== 'lektor-debug').map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -24,13 +28,17 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(() => caches.match(request).then(hit => hit || caches.match('/app')).then(hit => hit || caches.match('/'))),
+      fetch(request).catch(() =>
+        caches.match(request, MATCH)
+          .then(hit => hit || caches.match('/app', MATCH))
+          .then(hit => hit || caches.match('/', MATCH)),
+      ),
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then(cached => {
+    caches.match(request, MATCH).then(cached => {
       if (cached) return cached;
       return fetch(request).then(response => {
         if (response.ok && response.type === 'basic') {
