@@ -113,7 +113,7 @@ Containers need Workers Paid, so they are out. Everything below is free:
 | SPA + API proxy + cron | **Cloudflare Worker Free** (`wrangler.jsonc`) | 100k requests/day, 10 ms CPU (it only proxies and serves static assets); static assets and cron triggers included; workers.dev subdomain is free, a custom domain only costs the domain |
 | API compute | **Render Free web service** (`render.yaml`, builds the root `Dockerfile`) | sleeps after 15 idle minutes, ~1 min cold start; 750 instance-hours/month (a full 31-day month is 744 h, so always-on fits); ephemeral disk |
 | Postgres | **Neon Free** | external because Cloudflare has no managed Postgres; do not use Render's free Postgres (it expires after 30 days) |
-| media | **R2 Free** | 10 GB; needed because Render's free disk is ephemeral (`STORAGE=r2`) |
+| media | **Postgres** (the same Neon DB) | `STORAGE=db` keeps recordings in `media_objects` (bytea); 30-day retention; no card, no extra service. R2 remains an optional upgrade for large media |
 
 Domain names: the free setup works on `lektor-edu.<you>.workers.dev` and `<service>.onrender.com`. A custom
 domain is optional; point it at the Worker as a custom domain after the first deploy.
@@ -124,7 +124,8 @@ domain is optional; point it at the Worker as a custom domain after the first de
   `API_ORIGIN` (the Render URL). Cookies stay same-origin, so no SameSite=None and no CORS pain.
 - The Worker overwrites `X-Forwarded-For` with the visitor's `CF-Connecting-IP`; the API sets
   `trust proxy = 1` so rate limits stay per visitor.
-- The Worker's cron (`*/10 * * * *`) calls `/api/health` on Render to keep the free instance warm.
+- The Worker's cron (`*/10 * * * *`) calls `/api/ping` on Render to keep the free instance warm; `/api/ping` does not
+  touch the database, so Neon's free compute hours are spent only on real requests.
 - State-changing API requests check the `Origin` header against `WEB_ORIGIN`, so Render's `WEB_ORIGIN` must be
   the Worker origin (otherwise POSTs return 403 `bad_origin`).
 
@@ -135,10 +136,11 @@ domain is optional; point it at the Worker as a custom domain after the first de
    runtime Docker, plan Free, health check `/api/health`.
 3. Neon account: create a database, run `psql "$DATABASE_URL" -f replica/schema.sql` once (never `db:migrate`),
    then `DATABASE_URL=... npm run db:seed` locally against it.
-4. R2 bucket + API token (Object Read & Write).
+4. (Optional) R2 bucket + API token if you later want media outside Postgres. Cloudflare may ask for a payment
+   method to enable R2; the default free setup does not use it.
 5. Render environment variables: `WEB_ORIGIN`, `DATABASE_URL`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`,
-   `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `MAIL_FROM`, optionally
-   `RESEND_API_KEY`; `SCORING_MODE=model`, `STORAGE=r2` are in `render.yaml`.
+   `MAIL_FROM`, optionally `RESEND_API_KEY`; `SCORING_MODE=model` and `STORAGE=db` are in `render.yaml`.
+   Without an email provider, signup works (a session is created immediately) but password-reset mails do not.
 6. Deploy in this order: (a) set `API_ORIGIN` in `wrangler.jsonc` to the Render URL, (b) `npm run cf:deploy`,
    note the workers.dev URL, (c) set `WEB_ORIGIN` on Render to that URL and redeploy if needed.
    If using a custom domain, attach it to the Worker and use it as `WEB_ORIGIN`.
@@ -157,3 +159,19 @@ domain is optional; point it at the Worker as a custom domain after the first de
 - Real Render deploy (build, env, free spin-down), real Neon and real R2 access.
 - A real `wrangler deploy` against the account and a custom domain.
 - Whether the keep-warm cron stays inside Render's 750 hours (it should: 744 h max).
+## Deployed so far (2026-12-21)
+
+- Cloudflare Worker `lektor-edu` is live at **https://lektor-edu.oilaviy-gazna.workers.dev** (account already
+  logged in via OAuth): SPA static assets + `/api/*` proxy + 10-minute cron. API calls currently fail because
+  `API_ORIGIN` still points at the placeholder Render URL.
+- Neon and Render accounts do not exist yet. Next: create them, apply `replica/schema.sql` to Neon, set env vars
+  on Render, then set `API_ORIGIN` and `npm run cf:deploy`.
+
+### Free-path limits worth knowing
+
+- Neon Free: 100 CU-hours and 1 GB storage per project, scales to zero; active compute is only spent on real
+  requests because the keep-warm cron hits `/api/ping`.
+- Render Free: 750 instance-hours/month; always-on fits (744 h in the longest month). Sleeps after 15 idle
+  minutes; the 10-minute ping keeps it awake while the cron runs.
+- Recordings are in Postgres bytea; with 30-day retention the free 1 GB is enough for a personal deployment.
+- Media download goes through the API and counts against Neon egress (5 GB/project/month).

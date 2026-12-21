@@ -342,3 +342,17 @@ Cloudflare Worker Free (static SPA + /api proxy + 10-minute cron keep-warm) -> R
 - Verified locally: wrangler dev with built SPA; signup, cookie across reload and POST /api/attempts (201)
   through the Worker; dry-run deploy exits 0; Docker image health ok; smoke/auth/robustness green.
 - Not verified: real Cloudflare/Render/Neon/R2 deploys (needs the accounts).
+## M18 - first live deploy and card-free storage (2026-12-21)
+
+- Cloudflare OAuth was already present on the machine; user only needed `node node_modules/wrangler/bin/wrangler.js`
+  (npx.ps1 is blocked by the PowerShell execution policy).
+- Deployed Worker `lektor-edu` live: https://lektor-edu.oilaviy-gazna.workers.dev (27 assets, cron */10).
+- R2 may require a payment method, so recording storage got a third backend: STORAGE=db (Postgres
+  `media_objects` bytea) via migration 004 + schema.sql. Verified upload -> /api/media roundtrip (200, image/png,
+  identical bytes), missing key 404.
+- Added /api/ping (no database) and pointed the Worker cron and Render health check at it, so the keep-warm
+  does not burn Neon's free CU-hours. /api/health still checks Postgres.
+- render.yaml: STORAGE=db, healthCheckPath=/api/ping, R2 env keys removed (optional later).
+- Also fixed the /api/media route to actually use the storage abstraction (the earlier replacement had not
+  matched; only local disk mode was working).
+- Local checks: tsc 0; smoke, auth 22, retention 7, robustness 7 green; worker redeployed.

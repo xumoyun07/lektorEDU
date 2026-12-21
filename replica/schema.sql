@@ -229,3 +229,11 @@ create index on support_tickets (status);
 
 -- one active run per candidate, enforced by the database
 create unique index if not exists attempts_one_in_progress_per_user on attempts (user_id) where status = 'in_progress';
+-- media stored in Postgres when STORAGE=db (free hosting without object storage)
+create table if not exists media_objects (
+  key text primary key,
+  content_type text not null default 'application/octet-stream',
+  body bytea not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists media_objects_created_at on media_objects (created_at);

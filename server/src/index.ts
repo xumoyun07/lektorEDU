@@ -653,9 +653,11 @@ app.post('/api/uploads', requireAuth, express.raw({ type: '*/*', limit: '12mb' }
 
 app.get('/api/media/:key', wrap(async (req, res) => {
   const key = String(req.params.key).replace(/[^a-z0-9.-]/gi, '');
-  const file = path.join(uploadsDir, key);
-  if (!file.startsWith(uploadsDir) || !fs.existsSync(file)) return res.status(404).end();
-  res.sendFile(file);
+  const object = await getObject(key);
+  if (!object) return res.status(404).end();
+  res.setHeader('content-type', object.contentType);
+  res.setHeader('cache-control', 'private, max-age=300');
+  res.send(object.body);
 }));
 
 // ---------------------------------------------------------- certificate
@@ -842,6 +844,11 @@ app.get('/api/admin/attempts', requireAuth, requireAdmin, wrap(async (_req, res)
   );
   res.json({ attempts: rows });
 }));
+
+// lightweight liveness check for the Worker cron: it must not wake the free database
+app.get('/api/ping', (_req, res) => {
+  res.json({ ok: true });
+});
 
 app.get('/api/health', wrap(async (_req, res) => {
   let db = true;

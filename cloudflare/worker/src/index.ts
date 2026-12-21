@@ -36,12 +36,12 @@ export default {
   },
 
   // Keeps the free API instance warm: Render spins a free service down after 15 idle minutes.
+  // Hits /api/ping, which does not touch the database, so the free Postgres can sleep too.
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(
-      fetch(new URL('/api/health', env.API_ORIGIN))
+      fetch(new URL('/api/ping', env.API_ORIGIN))
         .then(response => response.body?.cancel())
         .catch(() => {}),
     );
   },
 } as ExportedHandler<Env>;
-

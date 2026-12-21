@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AwsClient } from 'aws4fetch';
 import { uploadsDir } from './config.ts';
+import { q } from './db.ts';
 
 export type StoredObject = { body: Buffer; contentType: string };
 
@@ -10,7 +11,8 @@ export type StoredObject = { body: Buffer; contentType: string };
  * STORAGE=r2 stores them in a Cloudflare R2 bucket through the S3 API, which
  * is what a Cloudflare Container uses because its own disk is ephemeral.
  */
-export function storageMode(): 'local' | 'r2' {
+export function storageMode(): 'local' | 'r2' | 'db' {
+  if (process.env.STORAGE === 'db') return 'db';
   const ok = process.env.STORAGE === 'r2' && process.env.R2_BUCKET && process.env.R2_ACCOUNT_ID;
   return ok ? 'r2' : 'local';
 }
@@ -46,6 +48,14 @@ function typeFor(key: string): string {
 }
 
 export async function putObject(key: string, body: Buffer, contentType: string): Promise<void> {
+  if (storageMode() === 'db') {
+    await q(
+      `insert into media_objects (key, content_type, body) values ($1, $2, $3)
+       on conflict (key) do update set content_type = excluded.content_type, body = excluded.body`,
+      [key, contentType || typeFor(key), body],
+    );
+    return;
+  }
   if (storageMode() === 'local') {
     fs.writeFileSync(path.join(uploadsDir, key), body);
     return;
@@ -59,6 +69,14 @@ export async function putObject(key: string, body: Buffer, contentType: string):
 }
 
 export async function getObject(key: string): Promise<StoredObject | null> {
+  if (storageMode() === 'db') {
+    const rows = await q<{ content_type: string; body: Buffer }>(
+      'select content_type, body from media_objects where key = $1', [key],
+    );
+    const row = rows[0];
+    if (!row) return null;
+    return { body: row.body, contentType: row.content_type || typeFor(key) };
+  }
   if (storageMode() === 'local') {
     const file = path.join(uploadsDir, key);
     if (!file.startsWith(uploadsDir) || !fs.existsSync(file)) return null;
@@ -92,6 +110,12 @@ async function listKeys(prefix: string): Promise<Array<{ key: string; lastModifi
 }
 
 export async function deleteOldObjects(cutoff: Date): Promise<{ deleted: number; bytes: number }> {
+  if (storageMode() === 'db') {
+    const rows = await q<{ size: string }>(
+      'delete from media_objects where created_at < $1 returning octet_length(body)::text as size', [cutoff],
+    );
+    return { deleted: rows.length, bytes: rows.reduce((sum, row) => sum + Number(row.size), 0) };
+  }
   if (storageMode() === 'local') {
     let deleted = 0;
     let bytes = 0;
@@ -125,4 +149,3 @@ export async function deleteOldObjects(cutoff: Date): Promise<{ deleted: number;
   }
   return { deleted, bytes };
 }
-
