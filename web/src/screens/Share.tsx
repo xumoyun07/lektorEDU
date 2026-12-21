@@ -29,7 +29,29 @@ export function ShareScreen() {
     );
   }
 
-  if (!data) return <main className="center"><p className="muted">{t('share.opening')}</p></main>;
+  if (!data) {
+    return (
+      <main style={{ maxWidth: 640, margin: '0 auto' }} aria-busy="true" aria-label={t('share.opening')}>
+        <header className="topbar"><Brand /><LanguageButton /></header>
+        <section className="card" style={{ textAlign: 'center', minHeight: 250 }}>
+          <div className="skeleton" style={{ width: 90, height: 12, margin: '0 auto' }} />
+          <div className="skeleton" style={{ width: 140, height: 72, margin: '18px auto 10px' }} />
+          <div className="skeleton" style={{ width: 210, height: 12, margin: '8px auto' }} />
+          <div className="skeleton" style={{ width: '100%', height: 58, marginTop: 20 }} />
+        </section>
+        <section className="card" style={{ minHeight: 200 }}>
+          <div className="subscores">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map(i => (
+              <div className="subscore" key={i}>
+                <div className="skeleton" style={{ width: '55%', height: 12 }} />
+                <div className="skeleton" style={{ width: '100%', height: 8 }} />
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    );
+  }
 
   const bars: Array<[keyof Scores, string]> = [
     ['reading', 'skill.reading'], ['writing', 'skill.writing'], ['speaking', 'skill.speaking'], ['listening', 'skill.listening'],
@@ -68,4 +90,3 @@ export function ShareScreen() {
     </main>
   );
 }
-

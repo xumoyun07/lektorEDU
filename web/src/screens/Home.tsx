@@ -78,7 +78,16 @@ export function HomeScreen() {
 
       <section className="card">
         <h2 style={{ marginBottom: 16 }}>{t('home.runs')}</h2>
-        {attempts === null && <p className="muted">{t('home.loading')}</p>}
+        {attempts === null && (
+          <ul className="list" aria-busy="true" aria-label={t('home.loading')}>
+            {[0, 1].map(i => (
+              <li key={i} className="attempt-row" style={{ minHeight: 66 }}>
+                <div className="skeleton" style={{ width: '58%', height: 14 }} />
+                <div className="skeleton" style={{ width: 64, height: 20 }} />
+              </li>
+            ))}
+          </ul>
+        )}
         {attempts && attempts.length === 0 && (
           <div style={{ textAlign: 'center', padding: '28px 0' }}>
             <p className="muted">{t('home.empty')}</p>

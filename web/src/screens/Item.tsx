@@ -321,7 +321,7 @@ export function ItemView({
       {p.kind === 'write_photo' && (
         <>
           <h2 style={{ marginBottom: 14 }}>{p.prompt}</h2>
-          <img className="photo" src={p.imageUrl} alt="Scene to describe" style={{ marginBottom: 14 }} />
+          <img className="photo" src={p.imageUrl} alt="Illustration of a scene to describe" style={{ marginBottom: 14 }} />
           <textarea
             aria-label={t('item.yourAnswer')}
             value={text}
@@ -382,7 +382,7 @@ export function ItemView({
       {p.kind === 'speak_photo' && (
         <>
           <h2 style={{ marginBottom: 14 }}>{p.prompt}</h2>
-          <img className="photo" src={p.imageUrl} alt="Scene to describe" style={{ marginBottom: 14 }} />
+          <img className="photo" src={p.imageUrl} alt="Illustration of a scene to describe" style={{ marginBottom: 14 }} />
           <Recorder seconds={p.seconds} onReady={setMedia} />
         </>
       )}

@@ -1,0 +1,16 @@
+import { createRequire } from 'node:module';
+const require = createRequire('Z:/training/fitbod-clone/package.json');
+const { chromium } = require('playwright');
+const app = 'http://127.0.0.1:5174';
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+await ctx.request.post(app + '/api/auth/login', { data: { email: process.argv[2], password: 'correct-horse-9' } });
+const page = await ctx.newPage();
+await page.addInitScript(() => { window.__cls = 0; new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: 'layout-shift', buffered: true }); });
+const c = await ctx.newCDPSession(page);
+await c.send('Network.enable'); await c.send('Network.setCacheDisabled', { cacheDisabled: true });
+await c.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+await c.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+await page.goto(app + '/app', { waitUntil: 'networkidle' }); await page.waitForTimeout(1200);
+console.log('/app CLS', (await page.evaluate(() => window.__cls)).toFixed(3));
+await b.close();

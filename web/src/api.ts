@@ -113,7 +113,7 @@ export const api = {
   attempt: (id: string) => request<{ attempt: AttemptSummary; item: Item | null }>(`/attempts/${id}`),
   answer: (id: string, payload: { position: number; response: unknown; timeMs: number; mediaKey?: string }) =>
     request<{ done: boolean; item: Item | null }>(`/attempts/${id}/answer`, { method: 'POST', body: JSON.stringify(payload) }),
-  submit: (id: string) => request<{ scores: Scores; already?: boolean }>(`/attempts/${id}/submit`, { method: 'POST', body: '{}' }),
+  submit: (id: string) => request<{ scores?: Scores; already?: boolean; scoring?: boolean }>(`/attempts/${id}/submit`, { method: 'POST', body: '{}' }),
   result: (id: string) => request<{ attempt: AttemptSummary; scores: Scores | null; items: ResultItem[]; share: { id: string; slug: string } | null; scored: boolean }>(`/attempts/${id}/result`),
   adminItems: () => request<{ items: AdminItem[]; counts: Array<{ status: string; n: number }> }>('/admin/items'),
   adminSetItemStatus: (id: string, status: string) =>

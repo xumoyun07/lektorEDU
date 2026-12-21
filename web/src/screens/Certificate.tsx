@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, type Certificate } from '../api.ts';
-import { LanguageButton, useI18n } from '../App.tsx';
+import { BrandMark, LanguageButton, useI18n } from '../App.tsx';
 
 function Document({ data }: { data: Certificate }) {
   const { t, lang } = useI18n();
@@ -21,7 +21,7 @@ function Document({ data }: { data: Certificate }) {
     <article className="certificate" aria-label="Certificate of English level">
       <header className="cert-head">
         <div className="brand" style={{ fontSize: 18 }}>
-          <span className="brand-mark" aria-hidden="true">l</span>
+          <BrandMark />
           lektor <span className="tag">EDU</span>
         </div>
         <div className="tiny muted">{t('cert.kind')}</div>
@@ -66,7 +66,7 @@ export function CertificateScreen() {
   }, [id, t]);
 
   if (error) return <main className="center"><p className="error">{error}</p></main>;
-  if (!data) return <main className="center"><p className="muted">{t('cert.preparing')}</p></main>;
+  if (!data) return <main><div className="certificate" style={{ minHeight: 640 }} aria-busy="true"><div className="skeleton" style={{ minHeight: 600, height: '100%' }} /></div></main>;
 
   return (
     <main>
@@ -94,7 +94,7 @@ export function PublicCertificateScreen() {
   }, [slug]);
 
   if (missing) return <main className="center"><p className="error">{t('share.certMissing')}</p></main>;
-  if (!data) return <main className="center"><p className="muted">{t('cert.opening')}</p></main>;
+  if (!data) return <main><div className="certificate" style={{ minHeight: 640 }} aria-busy="true"><div className="skeleton" style={{ minHeight: 600, height: '100%' }} /></div></main>;
 
   return (
     <main>
@@ -109,4 +109,3 @@ export function PublicCertificateScreen() {
     </main>
   );
 }
-

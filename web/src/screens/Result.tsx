@@ -62,11 +62,17 @@ export function ResultScreen() {
   const [shared, setShared] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [scoring, setScoring] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [slow, setSlow] = useState(false);
+  const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
     if (!id) return;
     let timer: number | undefined;
     let cancelled = false;
+    let polls = 0;
+    setFailed(false);
+    setSlow(false);
 
     const load = () => {
       api.result(id)
@@ -80,6 +86,17 @@ export function ResultScreen() {
             setScoring(false);
             return;
           }
+          if (r.attempt && (r.attempt as { status?: string }).status === 'failed') {
+            setScoring(false);
+            setFailed(true);
+            return;
+          }
+          polls += 1;
+          if (polls >= 45) {
+            setScoring(false);
+            setSlow(true);
+            return;
+          }
           timer = window.setTimeout(load, 2000);
         })
         .catch(() => setError(t('result.notReady')));
@@ -90,7 +107,16 @@ export function ResultScreen() {
       cancelled = true;
       if (timer) window.clearTimeout(timer);
     };
-  }, [id, t]);
+  }, [id, t, nonce]);
+
+  async function retryScoring() {
+    if (!id) return;
+    setFailed(false);
+    setSlow(false);
+    setScoring(true);
+    await api.submit(id).catch(() => {});
+    setNonce(n => n + 1);
+  }
 
   async function revoke() {
     if (!shareId) return;
@@ -116,9 +142,24 @@ export function ResultScreen() {
 
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!scores) {
+    if (failed || slow) {
+      return (
+        <main className="center">
+          <div className="card" style={{ textAlign: 'center' }}>
+            <h2>{t(failed ? 'result.failedTitle' : 'result.slowTitle')}</h2>
+            <p className="muted small" style={{ marginTop: 10 }}>{t(failed ? 'result.failedBody' : 'result.slowBody')}</p>
+            <div className="row" style={{ justifyContent: 'center', marginTop: 18 }}>
+              <button className="btn" type="button" onClick={retryScoring}>
+                {t(failed ? 'result.retry' : 'result.checkAgain')}
+              </button>
+            </div>
+          </div>
+        </main>
+      );
+    }
     return (
       <main className="center">
-        <div className="card" style={{ textAlign: 'center' }}>
+        <div className="card" style={{ textAlign: 'center', minHeight: 260, display: 'grid', alignContent: 'center' }}>
           <h2>{scoring ? t('result.scoring') : t('result.almost')}</h2>
           <p className="muted small" style={{ marginTop: 10 }}>{t('result.scoringBody')}</p>
           <div className="progress indeterminate" style={{ marginTop: 18 }}><span /></div>

@@ -29,10 +29,20 @@ type I18n = { lang: Lang; setLang: (lang: Lang) => void; t: (key: string) => str
 const LangContext = createContext<I18n>({ lang: 'en', setLang: () => {}, t: key => key });
 export const useI18n = () => useContext(LangContext);
 
+export function BrandMark() {
+  return (
+    <svg className="brand-mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <rect width="32" height="32" rx="8" fill="var(--accent)" />
+      <rect x="10" y="8" width="4" height="16" rx="2" fill="#fff" />
+      <circle cx="21" cy="10" r="3" fill="var(--warm)" />
+    </svg>
+  );
+}
+
 export function Brand() {
   return (
     <Link to="/" className="brand">
-      <span className="brand-mark" aria-hidden="true">l</span>
+      <BrandMark />
       lektor <span className="tag">EDU</span>
     </Link>
   );

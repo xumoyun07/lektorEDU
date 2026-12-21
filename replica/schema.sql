@@ -227,3 +227,5 @@ create table support_tickets (
 create index on support_tickets (created_at desc);
 create index on support_tickets (status);
 
+-- one active run per candidate, enforced by the database
+create unique index if not exists attempts_one_in_progress_per_user on attempts (user_id) where status = 'in_progress';

@@ -249,6 +249,12 @@ const MESSAGES: Record<string, Entry> = {
   "cert.opening": { en: "Opening the certificate...", ru: "Открываем сертификат..." },
   "result.revoke": { en: "Revoke link", ru: "Отозвать ссылку" },
   "item.wordsFew": { en: "words", ru: "слова" },
+  "result.failedTitle": { en: "Scoring did not finish", ru: "Оценка не завершилась" },
+  "result.failedBody": { en: "Your answers are saved. Try again - nothing is lost.", ru: "Ответы сохранены. Попробуйте ещё раз — ничего не потеряно." },
+  "result.slowTitle": { en: "Still scoring", ru: "Всё ещё оцениваем" },
+  "result.slowBody": { en: "This is taking longer than usual, but your answers are safe.", ru: "Это дольше обычного, но ответы в безопасности." },
+  "result.retry": { en: "Try scoring again", ru: "Оценить ещё раз" },
+  "result.checkAgain": { en: "Check again", ru: "Проверить снова" },
 };
 
 export function translate(key: string, lang: Lang): string {

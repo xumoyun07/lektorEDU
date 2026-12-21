@@ -278,3 +278,22 @@ Suites: tsc 0, smoke 20+ (with revoke and audio-key assertions), build 372.4 KB 
 - Mobile baseline: -webkit-text-size-adjust, touch-action, user-select none on controls, overscroll contain.
 
 Checks: tsc 0; smoke, auth 22, retention 7, new-kinds 12, pwa-a11y 10 - green; build 375.9 KB (115.7 gzip).
+## M13 - audit follow-up, item 4 (2026-12-21)
+
+- Submit is now one atomic claim: `update attempts set status='scoring' where ... and status in ('in_progress','failed')`.
+  A second concurrent submit gets 202 {scoring:true} instead of grading the same answers twice; a failed run can be
+  retried. Grading and scoring are wrapped in try/catch: an exception sets the run 'failed' and returns 503
+  {scoring_failed, retry:true}; the result page shows a retry button, polls 45 times (90 s) and then offers
+  'Check again' instead of spinning forever.
+- Migration 003: partial unique index attempts_one_in_progress_per_user on (user_id) where status='in_progress'.
+  Creation catches 23505 and answers 409 with the winning attempt id.
+- Skeletons: Share and Certificate render the loaded layout in grey (`.skeleton`, shimmer, off under
+  reduced-motion); Result loading card has the final height; Home shows two skeleton rows while runs load.
+- CLS re-measured on throttled mobile (Slow 4G, CPU x4, cache off): / 0.000, /login 0.000, /help 0.000,
+  /s/:slug 0.088 (was 0.114), /s/:slug/certificate 0.000 (was 0.171), /result 0.001, /app 0.099 (was 0.121).
+- DESIGN.md written (tokens, type, motion, interaction, components, voice).
+- BrandMark SVG shared by header, landing, share and certificate; favicon.svg redrawn to the same geometry;
+  scene placeholder images labelled 'Illustration of a scene'.
+
+Suites: tsc 0; smoke, auth 22, retention 7, new-kinds 12, llm-stub 10, robustness 7 - all green; build 378.96 KB
+(116.4 KB gzip).

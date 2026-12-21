@@ -280,16 +280,29 @@ app.post('/api/attempts', requireAuth, wrap(async (_req, res) => {
     [user.id],
   );
   if (open) return res.status(409).json({ error: 'attempt_in_progress', attemptId: open.id });
-  const created = await tx(async (client) => {
-    const rows = await client.query(
-      `insert into attempts (user_id, item_target, supervision_ack_at)
-       values ($1, $2, now()) returning id`,
-      [user.id, ITEM_TARGET],
-    );
-    const attemptId = rows.rows[0].id as string;
-    const item = await serveNext(client, attemptId, 1, 2);
-    return { attemptId, item };
-  });
+  let created: { attemptId: string; item: Awaited<ReturnType<typeof serveNext>> };
+  try {
+    created = await tx(async (client) => {
+      const rows = await client.query(
+        `insert into attempts (user_id, item_target, supervision_ack_at)
+         values ($1, $2, now()) returning id`,
+        [user.id, ITEM_TARGET],
+      );
+      const attemptId = rows.rows[0].id as string;
+      const item = await serveNext(client, attemptId, 1, 2);
+      return { attemptId, item };
+    });
+  } catch (err) {
+    // the partial unique index caught two simultaneous starts; hand back the winner
+    if ((err as { code?: string }).code === '23505') {
+      const winner = await one<{ id: string }>(
+        `select id from attempts where user_id = $1 and status = 'in_progress' limit 1`,
+        [user.id],
+      );
+      return res.status(409).json({ error: 'attempt_in_progress', attemptId: winner?.id });
+    }
+    throw err;
+  }
   res.status(201).json({
     attempt: { id: created.attemptId, itemTarget: ITEM_TARGET, itemsServed: 1 },
     item: created.item && { ...publicItem(created.item), position: 1 },
@@ -497,31 +510,38 @@ app.post('/api/attempts/:id/submit', requireAuth, wrap(async (req, res) => {
   const user = currentUser(res);
   const attemptId = String(req.params.id);
 
+  // one atomic claim: a run is graded by exactly one request. A failed run can be retried.
   const claimed = await tx(async (client) => {
-    const found = await client.query(
-      'select id, status from attempts where id = $1 and user_id = $2 for update',
+    const updated = await client.query(
+      `update attempts set status = 'scoring', submitted_at = coalesce(submitted_at, now())
+        where id = $1 and user_id = $2 and status in ('in_progress', 'failed')
+        returning id`,
       [attemptId, user.id],
     );
+    if (updated.rowCount) return 'claimed';
+    const found = await client.query('select id, status from attempts where id = $1 and user_id = $2', [attemptId, user.id]);
     const row = found.rows[0];
     if (!row) return 'not_found';
     if (row.status === 'scored') return 'already';
-    if (row.status !== 'in_progress' && row.status !== 'scoring') return 'closed';
-    await client.query(
-      `update attempts set status = 'scoring', submitted_at = coalesce(submitted_at, now()) where id = $1`,
-      [attemptId],
-    );
-    return 'claimed';
+    return 'in_flight';
   });
 
   if (claimed === 'not_found') return res.status(404).json({ error: 'not_found' });
-  if (claimed === 'closed') return res.status(409).json({ error: 'attempt_closed' });
+  if (claimed === 'in_flight') return res.status(202).json({ scoring: true });
   if (claimed === 'already') {
     const existing = await one('select * from scores where attempt_id = $1', [attemptId]);
     return res.json({ scores: existing, already: true });
   }
 
-  await gradePendingFor(attemptId);
-  const scores = await writeScores(attemptId);
+  let scores;
+  try {
+    await gradePendingFor(attemptId);
+    scores = await writeScores(attemptId);
+  } catch (err) {
+    console.error('[submit] grading failed:', (err as Error).message);
+    await q(`update attempts set status = 'failed' where id = $1 and status = 'scoring'`, [attemptId]);
+    return res.status(503).json({ error: 'scoring_failed', retry: true });
+  }
 
   // the result mail is a courtesy, never a condition for the response
   const owner = await one<{ email: string; full_name: string }>(
