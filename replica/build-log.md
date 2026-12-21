@@ -389,3 +389,13 @@ Cloudflare Worker Free (static SPA + /api proxy + 10-minute cron keep-warm) -> R
 - Tests: tsc 0; smoke, auth 22, retention 7, new-kinds 12, robustness 7, llm-stub 10, pwa-a11y 15/15; build
   395.29 KB (120.45 gzip). Live deploy verified with live-check; test user removed. After screenshots incl. blur
   checks are in `replica/balash-audit/after/`.
+## M22 - mobile certificate failure and Render fallback host (2026-12-21)
+
+- A phone's Chrome rejected the workers.dev URL with NET::ERR_CERT_AUTHORITY_INVALID. Node TLS check: worker
+  chain is Let's Encrypt Generation Y (YE1 <- Root YE <- ISRG Root X2 <- ISRG Root X1), valid; onrender chain is
+  Google Trust Services (WE1 <- GTS Root R4 <- GlobalSign Root CA), trusted by older clients.
+- Express now serves web/dist and falls back to index.html for non-API GET routes; CORS also accepts the
+  request's own origin. Multi-stage Dockerfile builds the SPA, prunes dev deps and serves both.
+- Render auto-deployed 197f081: https://lektor-api-5uoj.onrender.com/ returns the SPA; /api/health db:true;
+  live-check through the fallback completed signup + attempt start and removed its test user.
+- Tests: tests/tls-check.mjs (chain) and tests/spa-fallback-check.mjs (local SPA fallback).

@@ -4,7 +4,7 @@ A free, self-administered English test: 25 adaptive questions across the 19 item
 reference format, a score from 10 to 160 with eight subscores, and a public link you can share.
 No paywall, no proctoring, no sign-up wall for the practice run you already paid nothing for.
 
-Live: https://lektor-edu.oilaviy-gazna.workers.dev · Design system: `DESIGN.md` · UI audit: `replica/balash-audit.md` · Deploy notes: `replica/deploy.md`
+Live: https://lektor-edu.oilaviy-gazna.workers.dev · Fallback host: https://lektor-api-5uoj.onrender.com/ (if a phone rejects the workers.dev certificate) · Design system: `DESIGN.md` · UI audit: `replica/balash-audit.md` · Deploy notes: `replica/deploy.md`
 
 Built as a clean-room clone of the *flow*, never the content: the item bank is ours, the brand is
 ours, and the result says out loud that it is practice, not a certificate.

@@ -232,6 +232,26 @@ Live test scripts: `node tests/live-check.mjs` (browser signup/start, cleans up)
 (full 25-question run with share/revoke, cleans up). Both clean up through `LIVE_DATABASE_URL` when the local
 `.env` points at Docker Postgres (set it from `Z:\training\.lektor-env-neon` without printing it).
 
+## Mobile TLS note and fallback host (2026-12-21)
+
+- A phone's Chrome rejected `https://lektor-edu.oilaviy-gazna.workers.dev` with
+  `NET::ERR_CERT_AUTHORITY_INVALID`. From the dev machine the certificate chain is valid and authorised:
+  leaf `oilaviy-gazna.workers.dev` <- `YE1` (Let's Encrypt, Generation Y) <- `Root YE` <- `ISRG Root X2` <-
+  `ISRG Root X1`; TLS 1.3. That Generation Y chain is the likely incompatibility (devices/trust stores predating
+  it, or a TLS-intercepting proxy/antivirus on the phone).
+- The Render API host uses a different chain: `onrender.com` <- `WE1` (Google Trust Services) <- `GTS Root R4`
+  <- `GlobalSign Root CA`, which older clients trust. The API image now builds the SPA in a multi-stage Dockerfile
+  and serves it from Express (`web/dist` + index fallback for non-API GETs); CORS also accepts the request's own
+  origin. **Fallback URL: https://lektor-api-5uoj.onrender.com/** (same app, same Neon database).
+- Verified after the Render redeploy: `/` returns the SPA (200 HTML), `/api/health` db:true, and
+  `LIVE_APP_URL=https://lektor-api-5uoj.onrender.com node tests/live-check.mjs` completes signup + attempt start
+  and removes its test user. Pushing main auto-deployed the service; use Render's Manual Deploy if it lags.
+- If the phone also rejects the Render URL, the issue is the device/network rather than the host: check the
+  phone's date/time, disable VPN/Private DNS/antivirus TLS inspection, try Wi-Fi vs mobile data, and tap the
+  certificate details in the browser. A custom domain on Cloudflare is the long-term way to choose a different
+  certificate chain for the primary URL.
+- Diagnostics kept in `tests/tls-check.mjs` (chain) and `tests/spa-fallback-check.mjs` (local SPA fallback).
+
 ## UI redesign (web-balash) - live 2026-12-21
 
 The web-balash audit and redesign is implemented and deployed: `replica/balash-audit.md`, `DESIGN.md`, after
