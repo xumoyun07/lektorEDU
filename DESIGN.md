@@ -45,6 +45,16 @@ Rules: one accent per screen, capped at a handful of UI elements; data bars and 
 rings are blue; no green, no purple gradients, no rainbow pills. Blur-check artifacts:
 `replica/balash-audit/after/*-blur-1440.png`.
 
+## Themes
+
+Light is the default; dark follows the system automatically through `prefers-color-scheme: dark` (no manual
+toggle). `<meta name="color-scheme" content="light dark">` and the matching CSS `color-scheme` let native
+controls follow. Dark never uses white cards: stepped dark surfaces `#0b0f15` / `#131922` / `#1b2330` /
+`#243044`, borders `#273246`, text `#eef2f8`, muted `#a6b2c5`, accent `#7ea1ff` with dark on-accent
+`#081020`, and the brand mark keeps its own `--brand` blue. Shadows remain only on dialog and toast. Print
+always resets all tokens to the light palette. Measured contrast (dark): text/surface 15.7, muted 8.2,
+accent/background 7.7, on-accent 7.6, danger 8.1; light text/surface 17.8, muted 5.9.
+
 ## Typography
 
 - UI: **Inter Variable**, weights **400 and 600 only**. Buttons, labels, strong text and active nav use 600.
@@ -80,17 +90,25 @@ rings are blue; no green, no purple gradients, no rainbow pills. Blur-check arti
 - Indeterminate scoring bar and progress transitions use `--ease-out` (never linear).
 - Skeleton mirrors the loaded geometry; shimmer travels left to right; off under reduced motion.
 - Recording pulse and spinner loops exist; `prefers-reduced-motion` disables all of them and press scales.
+- Button ripple: pointerdown appends a currentColor circle that expands with a 600ms quart-out curve
+  (`cubic-bezier(0.165, 0.84, 0.44, 1)`) from the click point; removed on animation end, skipped under reduced motion.
 
 ## Components and rules
 
 - Buttons: `.btn` primary, `.secondary`, `.ghost`, `.danger` (inside destructive modal), `.danger-outline`,
-  `.danger-text`; min-height 44px; hover/active/focus/disabled/loading (`aria-busy` + `.spinner`).
+  `.danger-text`; min-height 44px; hover/active/focus/disabled/loading (`aria-busy` + `.spinner`); a pointer-origin ripple
+  adds the click microinteraction.
 - Forms: persistent labels, 48px inputs, validation on blur with specific copy and instant clearing when valid
   (Auth), live password rule via `PasswordRules` (Auth signup, Settings, Reset), `aria-invalid` and
-  `aria-describedby` wired. Checkbox labels are clickable and checkbox stays left (Setup).
+  `aria-describedby` wired. The Settings language choice is a two-option radiogroup with roving tabindex and
+  arrow/Home/End keys. Checkbox labels are clickable and checkbox stays left (Setup).
 - Dialog: `.dialog-backdrop` + `.dialog`; role=dialog, aria-modal, labelled title/description, X close, Escape and
-  backdrop close, primary danger verb + neutral Cancel. Used for account deletion.
+  backdrop close, primary danger verb + neutral Cancel; closing returns focus to the button that opened it. Used for
+  account deletion.
 - Lists: `.list` rows are hairline `.attempt-row`s (no per-row cards). Cards use `.card`.
+- Optimistic UI: only where the action is safe and cheap to revert - Admin publish/retire flips the row and its
+  status pill immediately and rolls back with an error if the PATCH fails; Result revoke removes the link at once
+  and restores it with an error if the DELETE fails. Scoring and question submission stay server-confirmed.
 - Tabs (Admin): pill container, neutral active pill, arrow keys and roving tabindex.
 - Icons: single inline outline set `web/src/icons.tsx` (24 viewBox, 20px default, 1.7 stroke, round joins), same
   optical size; used by the sidebar, mobile nav, dialog and key actions.
@@ -106,6 +124,8 @@ rings are blue; no green, no purple gradients, no rainbow pills. Blur-check arti
 - Home: page title + date; one hero KPI (latest score with unit), three key-value stats, primary run CTA, fine
   print, compact verification row; history list; actionable empty state.
 - Certificate: flat document, left-aligned serif name and score, 2-column key-value grid, no dotted rules.
+- Print: `.no-print` controls and app chrome hide; tokens reset to light so the certificate prints on white even
+  from dark mode.
 
 ## Accessibility and touch
 
@@ -120,4 +140,3 @@ rings are blue; no green, no purple gradients, no rainbow pills. Blur-check arti
 Plain, honest, no exclamation marks. Say what is measured and what is not: results are self-administered
 practice estimates, never proctored certificates. EN and RU strings live in `web/src/i18n.ts` and
 `web/src/landing-copy.ts`; every new string gets both languages. EN/RU screenshots: `replica/balash-audit/after/`.
-

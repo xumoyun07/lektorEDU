@@ -279,6 +279,7 @@ const MESSAGES: Record<string, Entry> = {
   "legal.privacy": { en: "Privacy", ru: "Приватность" },
   "legal.cookies": { en: "Cookies", ru: "Cookies" },
   "settings.cancel": { en: "Cancel", ru: "Отмена" },
+  "result.revokeError": { en: "Could not revoke the link. Try again.", ru: "Не удалось отозвать ссылку. Попробуйте ещё раз." },
 };
 
 export function translate(key: string, lang: Lang): string {

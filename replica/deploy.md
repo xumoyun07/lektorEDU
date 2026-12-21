@@ -256,4 +256,6 @@ Live test scripts: `node tests/live-check.mjs` (browser signup/start, cleans up)
 
 The web-balash audit and redesign is implemented and deployed: `replica/balash-audit.md`, `DESIGN.md`, after
 screenshots in `replica/balash-audit/after/`. Verified with `live-check` after deploy (Worker version
-33b92a10-bf65-40a7-8c16-b883b251a48f); the test user was removed from Neon.
+33b92a10-bf65-40a7-8c16-b883b251a48f); the test user was removed from Neon. Follow-up nits (ripple, optimistic
+admin/revoke, language radiogroup, dialog focus return, automatic dark theme, unused image removed) are in
+build-log M23; re-deployed to the Worker and the Render fallback host.

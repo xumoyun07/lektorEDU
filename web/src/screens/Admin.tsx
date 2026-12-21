@@ -151,11 +151,15 @@ export function AdminScreen() {
   }
 
   async function setStatus(item: AdminItem, status: string) {
+    const previous = item.status;
     setBusyId(item.id);
+    setError(null);
+    // optimistic: publishing or retiring should feel immediate; revert if the request fails
+    setItems(prev => prev.map(row => row.id === item.id ? { ...row, status: status as AdminItem['status'] } : row));
     try {
       await api.adminSetItemStatus(item.id, status);
-      setItems(prev => prev.map(row => row.id === item.id ? { ...row, status: status as AdminItem['status'] } : row));
     } catch {
+      setItems(prev => prev.map(row => row.id === item.id ? { ...row, status: previous } : row));
       setError('Could not update that item.');
     } finally {
       setBusyId(null);

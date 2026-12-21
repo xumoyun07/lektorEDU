@@ -399,3 +399,17 @@ Cloudflare Worker Free (static SPA + /api proxy + 10-minute cron keep-warm) -> R
 - Render auto-deployed 197f081: https://lektor-api-5uoj.onrender.com/ returns the SPA; /api/health db:true;
   live-check through the fallback completed signup + attempt start and removed its test user.
 - Tests: tests/tls-check.mjs (chain) and tests/spa-fallback-check.mjs (local SPA fallback).
+## M23 - remaining nits closed (2026-12-21)
+
+- Ripple: global pointerdown listener in main.tsx; currentColor circle, 600ms quart-out; removed on animationend
+  (900ms fallback); skipped under reduced-motion. .btn got position:relative/overflow:hidden.
+- Optimistic UI: Admin publish/retire flips immediately, rolls back on failed PATCH (tested with forced 500);
+  Result revoke clears immediately and restores with result.revokeError when DELETE fails.
+- Settings language select replaced by a 2-option radiogroup with arrow/Home/End keys and roving tabindex.
+- Delete dialog returns focus to its opener on Escape/Cancel/X/backdrop.
+- Automatic dark theme via prefers-color-scheme: dark tokens, dark surfaces, accent/on-accent contrast checks
+  (all >= 7.6:1), print resets to light, color-scheme meta light dark, brand mark uses --brand. No manual toggle.
+- Removed unused web/public/img/product-result.png and obsolete tests/hero.mjs.
+- New tests/nits-check.mjs (11/11) and dark screenshots in replica/balash-audit/after/.
+- Verified: tsc 0; smoke, auth 22, retention 7, new-kinds 12, robustness 7, llm-stub 10, pwa-a11y 15/15,
+  nits 11/11; build 397.07 KB (121.14 gzip).

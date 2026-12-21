@@ -180,12 +180,29 @@ mobile login, live landing/signup/login, and `landing-blur-1440.png` / `home-blu
 blur check), scripts `tests/balash-before-shots.mjs`, `balash-after-shots.mjs`, `balash-blur-shots.mjs`,
 `balash-live-shots.mjs`.
 
-### Remaining nits (not implemented, deliberately listed)
+## 6. Follow-up: all remaining nits resolved (2026-12-21)
 
-- Button click ripple (quart-out from the pointer) - hover, active scale, focus, disabled and loading states are in.
-- Optimistic UI - the score/submit flows are not safe to fake optimistically.
-- Settings language control is still a 2-option select; Balash's <=3 rule would make it a radio group.
-- The delete dialog focuses the password field but does not return focus to the opener after close.
-- No dark theme requested or built; the current palette is single-theme.
-- `web/public/img/product-result.png` is unused after the hero rebuild and can be removed.
+- **Click ripple** implemented with a single pointerdown listener in `web/src/main.tsx` and a currentColor CSS
+  circle expanding from the pointer at 600ms quart-out; removed on animation end (900ms fallback), skipped under
+  reduced motion.
+- **Optimistic UI** where it is safe: Admin publish/retire flips the row + status pill immediately and rolls back
+  with an error on failure (verified with a forced 500); Result revoke clears the link immediately and restores
+  it with an inline error if the DELETE fails. Scoring/submission intentionally stay server-confirmed.
+- **Settings language** is now a `role=radiogroup` with two `role=radio` buttons, roving tabindex and
+  Arrow/Home/End keys (Balash's <=3-options rule); the old select is gone.
+- **Dialog focus** returns to the delete opener when the modal closes by Escape, Cancel, X or backdrop
+  (requestAnimationFrame after state change).
+- **Dark theme** follows the system preference automatically (`prefers-color-scheme`), with stepped dark surfaces,
+  no white cards, a light accent for links/data and dark text on the accent button. Contrast ratios measured:
+  text/surface 15.7, muted/surface 8.2, accent/background 7.7, on-accent 7.7, danger 8.1. Print resets tokens to
+  light. No manual theme toggle was added.
+- **Unused image** `web/public/img/product-result.png` and its obsolete generator `tests/hero.mjs` are removed.
+
+New checks: `tests/nits-check.mjs` (11/11: theme switch, language radiogroup, ripple appears and is removed,
+dialog focus return, optimistic admin flip and rollback). Dark screenshots: `dark-landing-1440.png`,
+`dark-home-1440.png`, `dark-result-1440.png`, `dark-settings-1440.png`, `dark-login-1440.png`,
+`dark-signup-390.png` in `replica/balash-audit/after/`.
+
+Final verification after the follow-up: tsc 0; smoke, auth 22, retention 7, new-kinds 12, robustness 7, llm-stub
+10, pwa-a11y 15/15, nits 11/11; build 397.07 KB (121.14 KB gzip).
 

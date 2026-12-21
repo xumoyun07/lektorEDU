@@ -1,5 +1,7 @@
 :root {
+  color-scheme: light;
   --bg: #f6f7fb;
+  --brand: #1f4bb8;
   --surface: #ffffff;
   --surface-2: #eef1f8;
   --surface-3: #e3e8f2;
@@ -81,6 +83,7 @@ strong, b { font-weight: 600; }
 
 /* buttons ---------------------------------------------------------------- */
 .btn {
+  position: relative; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; padding: 0 18px; border-radius: var(--radius);
   font: inherit; font-weight: 600; border: 1px solid transparent; cursor: pointer;
@@ -102,6 +105,8 @@ strong, b { font-weight: 600; }
 .btn.danger-text { color: var(--danger); }
 .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: 0.28; pointer-events: none; transform: scale(0); animation: ripple 600ms cubic-bezier(0.165, 0.84, 0.44, 1) forwards; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--border-strong); touch-action: manipulation; }
 .text-link:hover { color: var(--accent); text-decoration-color: var(--accent); }
 .link-button { position: relative; border: 0; padding: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
@@ -329,9 +334,50 @@ select.option { min-height: 48px; text-align: left; font: inherit; color: var(--
 .cert-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
 .cert-foot { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border); }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0b0f15;
+    --surface: #131922;
+    --surface-2: #1b2330;
+    --surface-3: #243044;
+    --border: #273246;
+    --border-strong: #3a4a63;
+    --border-input: #7d8ca4;
+    --text: #eef2f8;
+    --muted: #a6b2c5;
+    --accent: #7ea1ff;
+    --accent-strong: #9ab5ff;
+    --accent-soft: #1b2a49;
+    --on-accent: #081020;
+    --brand: #2b55c2;
+    --ink: #070a0f;
+    --ink-soft: #0d131c;
+    --on-ink: #f5f7fb;
+    --on-ink-muted: #aab6c9;
+    --danger: #ff9188;
+    --danger-strong: #ffb0a8;
+    --danger-soft: #391714;
+    --success: #9fbaff;
+    --shadow-float: 0 24px 64px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+  .preview, .honest-band { border: 1px solid var(--border); }
+  .skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-3) 50%, var(--surface-2) 75%); background-size: 200% 100%; }
+  .btn.danger { color: #1a0c0a; }
+  .btn.danger:hover { background: var(--danger-strong); }
+  .btn.danger-outline { border-color: #7d3c35; }
+  .danger-zone { border-color: #4a2521; }
+  .dialog-backdrop { background: rgba(0, 0, 0, 0.62); }
+  input::placeholder, textarea::placeholder { color: #8998ae; }
+  .cam { background: #05070a; }
+  .certificate { color: var(--text); }
+}
+
 @media print {
+  :root { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #eef1f8; --surface-3: #e3e8f2; --border: #dce1ec; --border-strong: #c6cedd; --border-input: #7d8799; --text: #101828; --muted: #5a6478; --accent: #1f4bb8; --accent-strong: #173c96; --accent-soft: #e9eefb; --on-accent: #ffffff; --brand: #1f4bb8; --ink: #101828; --on-ink: #f5f7fb; --on-ink-muted: #b3bdd2; --danger: #b42318; --danger-soft: #fdf2f1; --success: #1d4ed8; }
   .topbar, .no-print, .bottom-nav, .sidebar { display: none !important; }
-  body { background: #fff; }
+  body { background: #fff; color: var(--text); }
+  .certificate { background: #fff; }
   .shell, .app-layout, .app-main { display: block; max-width: none; padding: 0; margin: 0; }
   .certificate { border: 0; padding: 0; max-width: none; }
   @page { margin: 18mm; }
@@ -438,7 +484,8 @@ select.option { min-height: 48px; text-align: left; font: inherit; color: var(--
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .reveal, .question-card { animation: none; opacity: 1; transform: none; }
-  .dot, .progress.indeterminate > span, .skeleton, .spinner { animation: none; }
+  .dot, .progress.indeterminate > span, .skeleton, .spinner, .ripple { animation: none; }
+  .ripple { display: none; }
   .btn:active, .option:active { transform: none; }
 }
 

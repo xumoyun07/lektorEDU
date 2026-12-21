@@ -42,6 +42,7 @@ export function ResultScreen() {
   const [scoring, setScoring] = useState(true);
   const [failed, setFailed] = useState(false);
   const [slow, setSlow] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
@@ -98,14 +99,25 @@ export function ResultScreen() {
 
   async function revoke() {
     if (!shareId) return;
-    await api.revokeShare(shareId).catch(() => {});
+    const previous = { slug, id: shareId, shared };
+    setShareError(null);
+    // optimistic: the link is gone at once; bring it back if the server refuses
     setShareId(null);
     setSlug(null);
     setShared(false);
+    try {
+      await api.revokeShare(previous.id);
+    } catch {
+      setShareId(previous.id);
+      setSlug(previous.slug);
+      setShared(previous.shared);
+      setShareError(t('result.revokeError'));
+    }
   }
 
   async function share() {
     if (!id) return;
+    setShareError(null);
     if (slug) {
       await navigator.clipboard?.writeText(window.location.origin + '/s/' + slug).catch(() => {});
       setShared(true);
@@ -198,6 +210,7 @@ export function ResultScreen() {
           </div>
         )}
         <p className="tiny" style={{ marginTop: 10, minHeight: 20, color: 'var(--success)' }}>{shared ? t('result.copied') : ''}</p>
+        {shareError && <p className="error" role="alert" style={{ marginTop: 8 }}>{shareError}</p>}
         <p style={{ marginTop: 16 }}>
           <Link className="btn secondary" to={'/certificate/' + id}>{t('result.certificate')}</Link>
           <span className="tiny muted" style={{ marginLeft: 10 }}>{t('result.certHint')}</span>

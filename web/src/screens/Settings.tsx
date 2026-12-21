@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.ts';
 import { useI18n, useSession } from '../App.tsx';
@@ -19,6 +19,7 @@ export function SettingsScreen() {
   const [confirming, setConfirming] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const savedTimer = useRef<number | null>(null);
+  const deleteOpenerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => () => {
     if (savedTimer.current) window.clearTimeout(savedTimer.current);
@@ -37,6 +38,17 @@ export function SettingsScreen() {
     setConfirming(false);
     setPassword('');
     setDeleteError(null);
+    // put the keyboard user back on the button that opened the dialog
+    window.requestAnimationFrame(() => deleteOpenerRef.current?.focus());
+  }
+
+  function onLocaleKey(event: ReactKeyboardEvent<HTMLButtonElement>, code: 'en' | 'ru') {
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 'en' : event.key === 'End' ? 'ru' : code === 'en' ? 'ru' : 'en';
+    setLang(next);
+    const target = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[data-locale="' + next + '"]');
+    target?.focus();
   }
 
   async function saveProfile(event: React.FormEvent) {
@@ -111,11 +123,25 @@ export function SettingsScreen() {
               <input id="country" type="text" maxLength={2} placeholder="UZ" value={country} onChange={e => setCountry(e.target.value)} />
             </div>
             <div className="field" style={{ flex: 1 }}>
-              <label htmlFor="locale">{t('settings.language')}</label>
-              <select id="locale" className="option" value={lang} onChange={e => setLang(e.target.value === 'ru' ? 'ru' : 'en')}>
-                <option value="en">English</option>
-                <option value="ru">Русский</option>
-              </select>
+              <span id="locale-label" style={{ fontSize: 14, fontWeight: 600 }}>{t('settings.language')}</span>
+              <div className="options" role="radiogroup" aria-labelledby="locale-label" style={{ gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 0 }}>
+                {(['en', 'ru'] as const).map(code => (
+                  <button
+                    key={code}
+                    type="button"
+                    role="radio"
+                    aria-checked={lang === code}
+                    tabIndex={lang === code ? 0 : -1}
+                    className="option"
+                    data-locale={code}
+                    style={{ minHeight: 44, padding: '10px 14px' }}
+                    onClick={() => setLang(code)}
+                    onKeyDown={event => onLocaleKey(event, code)}
+                  >
+                    {code === 'en' ? 'English' : 'Русский'}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
           <button className="btn" type="submit">{t('settings.save')}</button>
@@ -150,7 +176,7 @@ export function SettingsScreen() {
       <section className="card danger-zone">
         <h2>{t('settings.deleteTitle')}</h2>
         <p className="muted small" style={{ marginTop: 8 }}>{t('settings.deleteBody')}</p>
-        <button className="btn secondary danger-text" type="button" style={{ marginTop: 14 }} onClick={() => setConfirming(true)}>
+        <button className="btn secondary danger-text" type="button" style={{ marginTop: 14 }} onClick={() => setConfirming(true)} ref={deleteOpenerRef}>
           <IconTrash /> {t('settings.delete')}
         </button>
       </section>
