@@ -51,7 +51,7 @@ function Document({ data }: { data: Certificate }) {
         </div>
         <div className="tiny muted" style={{ marginTop: 8 }}>
           Self-administered practice estimate. Not a proctored certification and not a score from any other
-          test. The camera was on and the run was recorded.
+          test. The camera preview was on while the candidate spoke, and spoken answers were recorded.
         </div>
       </footer>
     </article>

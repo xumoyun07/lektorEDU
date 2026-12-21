@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.ts';
-import { Brand, useSession } from '../App.tsx';
+import { Brand, LanguageButton, useSession } from '../App.tsx';
 
 type Article = { topic: string; question: string; answer: string };
 
@@ -61,7 +61,7 @@ export function HelpScreen() {
     <div className="landing" style={{ maxWidth: 760 }}>
       <nav className="landing-nav">
         <Brand />
-        <Link className="btn ghost" to={user ? '/app' : '/'}>{user ? 'Your runs' : 'Home'}</Link>
+        <div className="row"><LanguageButton /><Link className="btn ghost" to={user ? '/app' : '/'}>{user ? 'Your runs' : 'Home'}</Link></div>
       </nav>
 
       <h1 style={{ marginTop: 8 }}>Help</h1>
@@ -96,7 +96,7 @@ export function HelpScreen() {
         <h2>Still stuck?</h2>
         {sent ? (
           <p className="notice" style={{ marginTop: 12 }}>
-            Got it. A reply goes to {email}. We answer by hand, so give it a day.
+            Got it - your message is saved. This server is run by one person, so a reply may take a while.
           </p>
         ) : (
           <form className="ticket-form" onSubmit={submit}>

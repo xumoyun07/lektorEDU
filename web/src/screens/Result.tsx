@@ -92,6 +92,11 @@ export function ResultScreen() {
 
   async function share() {
     if (!id) return;
+    if (slug) {
+      await navigator.clipboard?.writeText(window.location.origin + '/s/' + slug).catch(() => {});
+      setShared(true);
+      return;
+    }
     const out = await api.share(id);
     setSlug(out.slug);
     setShared(true);
@@ -105,7 +110,7 @@ export function ResultScreen() {
         <div className="card" style={{ textAlign: 'center' }}>
           <h2>{scoring ? t('result.scoring') : t('result.almost')}</h2>
           <p className="muted small" style={{ marginTop: 10 }}>{t('result.scoringBody')}</p>
-          <div className="progress" style={{ marginTop: 18 }}><span style={{ width: '60%' }} /></div>
+          <div className="progress indeterminate" style={{ marginTop: 18 }}><span /></div>
         </div>
       </main>
     );
@@ -117,7 +122,9 @@ export function ResultScreen() {
     <main>
       <section className="card" style={{ textAlign: 'center' }}>
         <p className="tiny muted">{t('result.estimate')}</p>
-        <Gauge value={scores.overall} caption={t('result.outOf')} />
+        <div className="reveal" style={{ ['--i' as string]: 0 }}>
+          <Gauge value={scores.overall} caption={t('result.outOf')} />
+        </div>
         <div className="row" style={{ justifyContent: 'center', marginTop: 14 }}>
           <span className="pill">{items.length} {t('result.answered')}</span>
           <span className="pill">{total.toFixed(0)} {t('result.of')} {items.length * 10}</span>
@@ -130,11 +137,19 @@ export function ResultScreen() {
       <section className="card">
         <h2 style={{ marginBottom: 16 }}>{t('result.breakdown')}</h2>
         <div className="subscores">
-          {INDIVIDUAL.map(([key, label]) => <Bar key={key} label={t(label)} value={scores[key]} />)}
+          {INDIVIDUAL.map(([key, label], index) => (
+            <div key={key} className="reveal" style={{ ['--i' as string]: index + 1 }}>
+              <Bar label={t(label)} value={scores[key]} />
+            </div>
+          ))}
         </div>
         <h3 style={{ marginTop: 24, marginBottom: 12 }} className="muted">{t('result.integrated')}</h3>
         <div className="subscores">
-          {INTEGRATED.map(([key, label]) => <Bar key={key} label={t(label)} value={scores[key]} integrated />)}
+          {INTEGRATED.map(([key, label], index) => (
+            <div key={key} className="reveal" style={{ ['--i' as string]: index + 5 }}>
+              <Bar label={t(label)} value={scores[key]} integrated />
+            </div>
+          ))}
         </div>
         <p className="tiny muted" style={{ marginTop: 18 }}>{t('result.arithmetic')}</p>
       </section>
@@ -154,7 +169,7 @@ export function ResultScreen() {
             <span className="tiny muted">{t('result.linkHint')}</span>
           </div>
         )}
-        {shared && <p className="tiny" style={{ marginTop: 10, color: 'var(--success)' }}>{t('result.copied')}</p>}
+        <p className="tiny" style={{ marginTop: 10, minHeight: 20, color: 'var(--success)' }}>{shared ? t('result.copied') : ''}</p>
         <p style={{ marginTop: 16 }}>
           <Link className="btn secondary" to={'/certificate/' + id}>{t('result.certificate')}</Link>
           <span className="tiny muted" style={{ marginLeft: 10 }}>{t('result.certHint')}</span>

@@ -227,3 +227,19 @@ re-run with the switch on: smoke 20, auth 22, retention 7, stub 10, live 7 - all
 A testing trap worth writing down: in PowerShell `$env:X=''` **removes** the variable, so `.env` fills it back
 and a no-key test silently tests nothing. The honest way to prove the guard is to run from a directory with
 no `.env` at all, which is what the output above does.
+## M10 - 31-skill UI audit (2026-12-21)
+
+Every skill from `Z:\AUC Platform\.claude\skills` was read in full and applied to the project separately;
+31 reports in `replica/ui-audit/`, one per skill, plus `SUMMARY.md`.
+
+Fixed from the findings:
+- `/api/dev/outbox` gated (was open, returned live reset links).
+- six December payload kinds (`yes_no`, `fill_letters`, `c_test`, `highlight_passage`, `interactive_write`,
+  `audio_dialogue`) now render and score - they were 263 of 310 published items rendering blank.
+- fonts really load (fontsource), focus ring, contrast tokens, reduced-motion, transform progress bar,
+  result reveal, 150ms question bridge, honest indeterminate scoring bar.
+- overflow fixes (admin buttons were clipped), hero aspect ratio, responsive certificate, touch targets,
+  safe-area, hover gating, recorder double-stop/time-cap/mp4 fallback/Try again.
+- truthful copy about what is recorded, language switch for signed-out visitors, html lang, localised dates.
+
+Suites after: tsc 0, smoke 20, auth 22, retention 7, llm stub 10, new-kinds 12 - all green; build 356.9 KB.

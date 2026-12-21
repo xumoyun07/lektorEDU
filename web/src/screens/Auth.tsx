@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.ts';
-import { useI18n, useSession } from '../App.tsx';
+import { LanguageButton, useI18n, useSession } from '../App.tsx';
 
 export function AuthScreen() {
   const { setUser } = useSession();
   const { t } = useI18n();
   const navigate = useNavigate();
-  const [mode, setMode] = useState<'signup' | 'login'>('signup');
+  const [params] = useSearchParams();
+  const [mode, setMode] = useState<'signup' | 'login'>(params.get('mode') === 'login' ? 'login' : 'signup');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -39,6 +40,7 @@ export function AuthScreen() {
 
   return (
     <main className="center">
+      <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}><LanguageButton /></div>
       <div className="card">
         <h1>{t('auth.title')}</h1>
         <p className="muted small" style={{ marginTop: 8, marginBottom: 22 }}>
@@ -51,7 +53,7 @@ export function AuthScreen() {
           <button role="tab" aria-selected={mode === 'login'} onClick={() => setMode('login')}>{t('auth.login')}</button>
         </div>
 
-        <form onSubmit={submit} noValidate>
+        <form onSubmit={submit}>
           {mode === 'signup' && (
             <div className="field">
               <label htmlFor="name">{t('auth.name')}</label>
@@ -67,7 +69,7 @@ export function AuthScreen() {
             <input id="password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} required minLength={8} value={password} onChange={e => setPassword(e.target.value)} />
             <span className="tiny muted">{t('auth.hint')}</span>
           </div>
-          {error && <p className="error" role="alert">{error}</p>}
+          <p className="error" role="alert" style={{ minHeight: 21 }}>{error ?? ''}</p>
           {mode === 'login' && (
             <p className="tiny muted" style={{ marginTop: 4 }}>
               <Link to="/forgot">{t('auth.forgot')}</Link>

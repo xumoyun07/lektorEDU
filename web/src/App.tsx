@@ -38,7 +38,7 @@ export function Brand() {
   );
 }
 
-function LanguageButton() {
+export function LanguageButton() {
   const { lang, setLang } = useI18n();
   return (
     <button
@@ -100,7 +100,7 @@ function Sidebar() {
       <div className="sidebar-foot">
         lektor EDU
         <br />
-        practice estimate, not a certificate
+        {t('nav.footer')}
       </div>
     </aside>
   );
@@ -117,9 +117,9 @@ function AppShell() {
       </div>
       <div className="app-layout">
         <Sidebar />
-        <main className="app-main">
+        <div className="app-main">
           <Outlet />
-        </main>
+        </div>
       </div>
     </div>
   );
@@ -131,7 +131,7 @@ export function App() {
   const [lang, setLangState] = useState<Lang>(() => {
     const stored = window.localStorage.getItem('lektor_lang');
     if (stored === 'en' || stored === 'ru') return stored;
-    return 'en';
+    return navigator.language.toLowerCase().startsWith('ru') ? 'ru' : 'en';
   });
 
   const setLang = (next: Lang) => {
@@ -139,6 +139,10 @@ export function App() {
     window.localStorage.setItem('lektor_lang', next);
     if (user) api.updateMe({ locale: next }).catch(() => {});
   };
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   useEffect(() => {
     api.me()

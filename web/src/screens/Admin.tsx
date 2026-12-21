@@ -143,13 +143,14 @@ export function AdminScreen() {
   }
 
   const published = counts.find(c => c.status === 'published')?.n ?? 0;
+  const total = counts.reduce((sum, row) => sum + row.n, 0);
 
   return (
     <main>
       <section className="card">
         <h1>Admin</h1>
         <p className="muted small" style={{ marginTop: 6 }}>
-          {items.length} items in the bank, {published} published. Retire an item and it leaves the rotation without
+          {total} items in the bank, {published} published. Retire an item and it leaves the rotation without
           breaking the runs already using it.
         </p>
         {health && (

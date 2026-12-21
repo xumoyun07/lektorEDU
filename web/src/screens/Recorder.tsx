@@ -26,6 +26,8 @@ export function Recorder({
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const transcriptRef = useRef('');
   const startedAtRef = useRef(0);
+  const stopTimerRef = useRef<number | null>(null);
+  const stoppingRef = useRef(false);
 
   const [state, setState] = useState<'idle' | 'recording' | 'uploading' | 'done' | 'denied'>('idle');
   const [elapsed, setElapsed] = useState(0);
@@ -40,6 +42,7 @@ export function Recorder({
   }, [state]);
 
   useEffect(() => () => {
+    if (stopTimerRef.current) window.clearTimeout(stopTimerRef.current);
     streamRef.current?.getTracks().forEach(t => t.stop());
   }, []);
 
@@ -52,8 +55,11 @@ export function Recorder({
         videoRef.current.srcObject = stream;
         await videoRef.current.play().catch(() => {});
       }
-      const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm';
-      const recorder = new MediaRecorder(stream, { mimeType: mime });
+      // Safari cannot record webm; fall through to mp4 rather than failing the answer
+      const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+      const mime = candidates.find(type => MediaRecorder.isTypeSupported(type)) ?? '';
+      const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      stoppingRef.current = false;
       chunksRef.current = [];
       transcriptRef.current = '';
       recorder.ondataavailable = event => { if (event.data.size > 0) chunksRef.current.push(event.data); };
@@ -62,7 +68,7 @@ export function Recorder({
         setAudioUrl(URL.createObjectURL(blob));
         setState('uploading');
         try {
-          const { key } = await api.upload(blob, 'webm');
+          const { key } = await api.upload(blob, mime.includes('mp4') ? 'm4a' : 'webm');
           const answer: Answer = {
             mediaKey: key,
             durationMs: Math.max(1000, Date.now() - startedAtRef.current),
@@ -81,6 +87,11 @@ export function Recorder({
       startedAtRef.current = Date.now();
       setElapsed(0);
       setState('recording');
+      // the item has a time budget; stop on our own when it runs out
+      stopTimerRef.current = window.setTimeout(() => {
+        stopTimerRef.current = null;
+        stop();
+      }, seconds * 1000);
 
       const SR = (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike });
       const Ctor = SR.SpeechRecognition ?? SR.webkitSpeechRecognition;
@@ -128,9 +139,16 @@ export function Recorder({
   }
 
   function stop() {
+    if (stoppingRef.current) return;
+    stoppingRef.current = true;
+    if (stopTimerRef.current) {
+      window.clearTimeout(stopTimerRef.current);
+      stopTimerRef.current = null;
+    }
     recognitionRef.current?.stop();
     recognitionRef.current = null;
-    recorderRef.current?.stop();
+    const recorder = recorderRef.current;
+    if (recorder && recorder.state !== 'inactive') recorder.stop();
     streamRef.current?.getTracks().forEach(track => track.stop());
     streamRef.current = null;
   }
@@ -150,9 +168,11 @@ export function Recorder({
         <div style={{ flex: 1 }}>
           <div className="row" style={{ gap: 10 }}>
             {state === 'idle' && <button className="btn" type="button" onClick={start}>Record answer</button>}
+            {state === 'denied' && <button className="btn" type="button" onClick={start}>Try again</button>}
             {state === 'recording' && (
-              <button className="btn" type="button" onClick={stop}>
-                <span className="dot" aria-hidden="true" /> Stop ({elapsed}s / {seconds}s)
+              <button className="btn" type="button" onClick={stop} style={{ fontVariantNumeric: 'tabular-nums' }}>
+                <span className="dot" aria-hidden="true" />
+                <span style={{ minWidth: '8.5ch', textAlign: 'left' }}>Stop {elapsed}s / {seconds}s</span>
               </button>
             )}
             {state === 'uploading' && <span className="muted small">Saving your answer...</span>}
@@ -164,8 +184,8 @@ export function Recorder({
             {state === 'done' && <button className="btn secondary" type="button" onClick={reset}>Record again</button>}
           </div>
           <p className="tiny muted" style={{ marginTop: 10 }}>
-            The camera stays on while you record, and the run is saved with your result. You can review it,
-            and nobody else sees it.
+            The camera preview is visible while you record. Only your spoken answer is saved with the result,
+            and you can listen to it again; nobody else sees it.
           </p>
           {error && <p className="error" role="alert">{error}</p>}
         </div>

@@ -1,20 +1,21 @@
 import { Link } from 'react-router-dom';
-import { Brand, useI18n, useSession } from '../App.tsx';
+import { Brand, LanguageButton, useI18n, useSession } from '../App.tsx';
 import { landingCopy } from '../landing-copy.ts';
 
 export function LandingScreen() {
   const { user } = useSession();
   const { lang } = useI18n();
   const copy = landingCopy(lang);
-  const target = user ? '/app' : '/login';
+  const target = user ? '/app' : '/login?mode=signup';
 
   return (
     <div className="landing">
       <nav className="landing-nav">
         <Brand />
         <div className="row">
+          <LanguageButton />
           <Link className="btn ghost" to="/help">{copy.navHelp}</Link>
-          <Link className="btn" to={user ? '/app' : '/login'}>{user ? copy.navOpen : copy.navLogin}</Link>
+          <Link className="btn" to={user ? '/app' : '/login?mode=login'}>{user ? copy.navOpen : copy.navLogin}</Link>
         </div>
       </nav>
 
@@ -27,7 +28,15 @@ export function LandingScreen() {
             <a className="btn secondary" href="#how">{copy.heroSecond}</a>
           </div>
         </div>
-        <img className="hero-shot" src="/img/product-result.png" alt="A lektor result: 135 out of 160 with eight subscores" />
+        <img
+          className="hero-shot"
+          src="/img/product-result.png"
+          alt="A lektor result: 135 out of 160 with eight subscores"
+          width={1440}
+          height={900}
+          fetchPriority="high"
+          decoding="async"
+        />
       </header>
 
       <section className="section">

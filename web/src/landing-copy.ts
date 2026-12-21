@@ -48,11 +48,11 @@ const EN: LandingCopy = {
     ['Adaptive difficulty', 'A hard question means the last one went well. You are not answering forty easy ones to find your level.'],
     ['Eight subscores', 'Reading, writing, speaking and listening, plus literacy, comprehension, conversation and production, so you know what to work on.'],
     ['Scored by a model', 'Written and spoken answers go to a language model with a published rubric, not to a keyword counter.'],
-    ['Camera on, honestly', 'The run is recorded and it is yours. Nothing is proctored, and every result says so.'],
+    ['Camera on, honestly', 'The camera preview stays visible while you speak, and your spoken answers are recorded and stay yours. Nothing is proctored, and every result says so.'],
     ['Share link with a code', 'A verification code on the certificate, so a link in a CV can actually be checked.'],
-    ['Unlimited retakes', 'The second run is free too, and the home screen keeps your best score.'],
-    ['English and Russian', 'The interface follows you. The test itself is in English, obviously.'],
-    ['Your data is yours', 'Export everything as JSON, delete the account in one confirmed click.'],
+    ['Unlimited retakes', 'Every run is free, and the home screen keeps your best score.'],
+    ['English and Russian', 'Sign-up, setup, the run shell, the result and settings switch between both languages. The questions themselves are in English, obviously.'],
+    ['Your data is yours', 'Export everything as JSON, and delete the account with one password confirmation.'],
   ],
   faqTitle: 'Questions',
   faq: [
@@ -93,11 +93,11 @@ const RU: LandingCopy = {
     ['Адаптивная сложность', 'Трудный вопрос значит, что предыдущий вы ответили хорошо. Не нужно отвечать на сорок лёгких, чтобы найти свой уровень.'],
     ['Восемь сабскоров', 'Чтение, письмо, говорение и аудирование, плюс грамотность, понимание, разговор и продукция - понятно, над чем работать.'],
     ['Оценка моделью', 'Письменные и устные ответы уходят языковой модели с опубликованной рубрикой, а не счётчику ключевых слов.'],
-    ['Камера включена, честно', 'Прогон записывается и принадлежит вам. Прокторинга нет, и каждый результат об этом говорит.'],
+    ['Камера включена, честно', 'Пока вы говорите, видна камера, а устные ответы записываются и принадлежат вам. Прокторинга нет, и каждый результат об этом говорит.'],
     ['Ссылка с кодом', 'Код верификации на сертификате, так что ссылку в резюме действительно можно проверить.'],
-    ['Сколько угодно попыток', 'Второй прогон тоже бесплатный, а главная хранит лучший результат.'],
-    ['Английский и русский', 'Интерфейс подстраивается под вас. Сам тест, разумеется, на английском.'],
-    ['Данные - ваши', 'Экспорт всего в JSON и удаление аккаунта в один подтверждённый клик.'],
+    ['Сколько угодно попыток', 'Каждый прогон бесплатный, а главная хранит лучший результат.'],
+    ['Английский и русский', 'Регистрация, подготовка, ход теста, результат и настройки переключаются между двумя языками. Сами вопросы, разумеется, на английском.'],
+    ['Данные - ваши', 'Экспорт всего в JSON и удаление аккаунта с одним подтверждением пароля.'],
   ],
   faqTitle: 'Вопросы',
   faq: [
@@ -116,4 +116,3 @@ const RU: LandingCopy = {
 export function landingCopy(lang: Lang): LandingCopy {
   return lang === 'ru' ? RU : EN;
 }
-

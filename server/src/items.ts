@@ -59,12 +59,24 @@ export type Payload =
   | { kind: 'write_photo'; prompt: string; imageUrl: string; minWords: number }
   | { kind: 'write_prompt'; prompt: string; minWords: number }
   | { kind: 'speak_photo'; prompt: string; imageUrl: string; seconds: number }
-  | { kind: 'speak_prompt'; prompt: string; passage?: string; seconds: number };
+  | { kind: 'speak_prompt'; prompt: string; passage?: string; seconds: number }
+  // Kinds that arrived with the December bank expansion. Each one has its own
+  // rendering and scoring path; unknown kinds are refused by the picker.
+  | { kind: 'yes_no'; word: string; prompt: string }
+  | { kind: 'fill_letters'; prompt: string; before: string; after: string; blanks: number; prefix: string }
+  | { kind: 'c_test'; title?: string; prompt: string; segments: Array<string | { blanks: number; prefix: string }> }
+  | { kind: 'highlight_passage'; title?: string; prompt: string; passage: string; question: string }
+  | { kind: 'interactive_write'; prompt: string; minWords: number; followUpPrompt?: string; followUpMinWords?: number }
+  | { kind: 'audio_dialogue'; prompt: string; turns: Array<{ text: string; speaker: string }>; options: string[]; scenario?: string; maxReplays?: number };
 
 export type AnswerKey =
   | { choice: number }
   | { choices: number[] }
-  | { text: string };
+  | { text: string }
+  | { isReal: boolean }
+  | { word: string }
+  | { words: string[] }
+  | { expectedText: string };
 
 export interface ItemRow {
   id: string;

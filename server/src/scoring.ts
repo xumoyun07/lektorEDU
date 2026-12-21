@@ -5,6 +5,8 @@ export type Response =
   | { choice: number }
   | { choices: number[] }
   | { text: string }
+  | { texts: string[] }
+  | { text: string; followUp?: string }
   | { mediaKey: string; transcript?: string; durationMs?: number }
   | { text: string; mediaKey?: string; durationMs?: number };
 
@@ -94,6 +96,68 @@ export function scoreItem(item: ItemRow, response: Response): number {
 
   if (payload.kind === 'write_photo' || payload.kind === 'write_prompt') {
     return scoreText(asText(response), payload.minWords).points;
+  }
+
+  // ---- kinds from the December bank expansion ----
+
+  if (payload.kind === 'yes_no') {
+    const picked = 'choice' in response ? response.choice : -1;
+    const expected = 'isReal' in key && key.isReal ? 0 : 1;
+    return picked === expected ? 10 : 0;
+  }
+
+  if (payload.kind === 'audio_dialogue') {
+    const picked = 'choice' in response ? response.choice : -1;
+    return 'choice' in key && picked === key.choice ? 10 : 0;
+  }
+
+  if (payload.kind === 'fill_letters') {
+    const expected = 'word' in key ? normalise(key.word) : '';
+    const got = normalise(asText(response));
+    if (!got || !expected) return 0;
+    if (got === expected) return 10;
+    return Math.max(0, Math.round((1 - levenshtein(expected, got) / Math.max(expected.length, got.length, 1)) * 10 * 100) / 100);
+  }
+
+  if (payload.kind === 'c_test') {
+    const expected = 'words' in key ? key.words.map(normalise) : [];
+    const got = ('texts' in response && Array.isArray(response.texts) ? response.texts : []).map(value => normalise(String(value ?? '')));
+    if (expected.length === 0) return 0;
+    let credit = 0;
+    expected.forEach((word, index) => {
+      const answer = got[index] ?? '';
+      if (!answer) return;
+      if (answer === word) credit += 1;
+      else credit += Math.max(0, 1 - levenshtein(word, answer) / Math.max(word.length, answer.length, 1));
+    });
+    return Math.round((credit / expected.length) * 10 * 100) / 100;
+  }
+
+  if (payload.kind === 'highlight_passage') {
+    const expected = 'expectedText' in key ? normalise(key.expectedText) : '';
+    const got = normalise(asText(response));
+    if (!got || !expected) return 0;
+    if (got === expected) return 10;
+    const expectedWords = expected.split(' ').filter(Boolean);
+    const expectedSet = new Set(expectedWords);
+    const gotWords = got.split(' ').filter(Boolean);
+    if (gotWords.length === 0) return 0;
+    // precision: how much of what was selected is in the answer; coverage: how much
+    // of the answer was selected. Selecting one word of a correct sentence is not 10.
+    const matched = gotWords.filter(word => expectedSet.has(word)).length;
+    const precision = matched / gotWords.length;
+    const coverage = Math.min(1, matched / expectedWords.length);
+    return Math.round(precision * coverage * 10 * 100) / 100;
+  }
+
+  if (payload.kind === 'interactive_write') {
+    const main = scoreText(asText(response), payload.minWords).points;
+    const followUp = 'followUp' in response && typeof response.followUp === 'string' ? response.followUp : '';
+    if (payload.followUpPrompt) {
+      const second = scoreText(followUp, payload.followUpMinWords ?? 50).points;
+      return Math.round(((main + second) / 2) * 100) / 100;
+    }
+    return main;
   }
 
   // speaking: a transcript if the browser produced one, otherwise delivery only

@@ -73,7 +73,7 @@ export function SettingsScreen() {
           {user.email} - {user.email_verified_at ? t('settings.verified') : t('settings.unverified')}
         </p>
         {error && <p className="error" role="alert" style={{ marginTop: 12 }}>{error}</p>}
-        {saved && <p className="tiny" style={{ color: 'var(--success)', marginTop: 12 }}>{saved}</p>}
+        <p className="tiny" style={{ color: 'var(--success)', marginTop: 12, minHeight: 19 }}>{saved ?? ''}</p>
 
         <form onSubmit={saveProfile} style={{ marginTop: 20 }}>
           <div className="field">

@@ -3,11 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api, type AttemptSummary } from '../api.ts';
 import { useI18n, useSession } from '../App.tsx';
 
-const dateFmt = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function HomeScreen() {
   const { user } = useSession();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const dateFmt = new Intl.DateTimeFormat(lang === 'ru' ? 'ru-RU' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   const navigate = useNavigate();
   const [attempts, setAttempts] = useState<AttemptSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);

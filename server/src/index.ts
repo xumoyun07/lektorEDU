@@ -245,7 +245,12 @@ app.delete('/api/me', requireAuth, wrap(async (req, res) => {
   res.sendStatus(204);
 }));
 
+// The dev outbox holds live verification and reset links, so it is opt-in and
+// never public in production. DEV_OUTBOX=1 is a deliberate local decision.
 app.get('/api/dev/outbox', wrap(async (_req, res) => {
+  if (process.env.NODE_ENV === 'production' || process.env.DEV_OUTBOX !== '1') {
+    return res.status(404).json({ error: 'not_found' });
+  }
   if (mailMode() !== 'file') return res.status(404).json({ error: 'not_found' });
   res.json({ mode: 'file', mails: readOutbox(10) });
 }));
@@ -356,7 +361,7 @@ app.post('/api/attempts/:id/answer', requireAuth, wrap(async (req, res) => {
     if (served.response_answered) return { status: 409, body: { error: 'already_answered' } };
 
     const kind = (served.payload as Payload).kind;
-    const freeText = kind === 'write_photo' || kind === 'write_prompt' || kind === 'speak_photo' || kind === 'speak_prompt';
+    const freeText = kind === 'write_photo' || kind === 'write_prompt' || kind === 'speak_photo' || kind === 'speak_prompt' || kind === 'interactive_write';
     // the offline rubric is used immediately for adaptivity, but a free-text item is only
     // really scored at submit, by the model when a key is configured
     const points = scoreItem(served as ItemRow, response as Answer);
@@ -400,7 +405,8 @@ async function gradePending(row: PendingRow): Promise<{ points: number; source: 
   const response = row.response ?? {};
   const spoken = typeof response.transcript === 'string' ? response.transcript : '';
   const written = typeof response.text === 'string' ? response.text : '';
-  const answerText = written || spoken;
+  const followUp = typeof response.followUp === 'string' ? response.followUp : '';
+  const answerText = (written || spoken) + (followUp ? '\n\nFollow-up: ' + followUp : '');
   const minWords = 'minWords' in payload ? payload.minWords : 40;
 
   if (answerText.trim()) {
@@ -726,7 +732,7 @@ app.get('/api/admin/items', requireAuth, requireAdmin, wrap(async (req, res) => 
        from items i
       where ($1 = '' or i.status::text = $1) and ($2 = '' or i.type::text = $2)
       order by i.type, i.difficulty
-      limit 300`,
+      limit 500`,
     [status, type],
   );
   const counts = await q('select status::text as status, count(*)::int as n from items group by status');

@@ -67,10 +67,10 @@ export function AttemptScreen() {
         <span className="pill">~{Math.max(1, Math.round((attempt.item_target - item.position + 1) * 0.7))} {t('attempt.left')}</span>
       </div>
       <div className="progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Test progress">
-        <span style={{ width: `${progress}%` }} />
+        <span style={{ transform: `scaleX(${progress / 100})` }} />
       </div>
-      <section className="card" style={{ marginTop: 18 }}>
-        <ItemView key={item.id} item={item} onSubmit={handleAnswer} busy={busy} />
+      <section className="card question-card" key={item.id} style={{ marginTop: 18 }}>
+        <ItemView key={item.id} item={item} onSubmit={handleAnswer} busy={busy} isLast={item.position >= attempt.item_target} />
       </section>
       <p className="tiny muted" style={{ marginTop: 14 }}>
         {t('attempt.note')}

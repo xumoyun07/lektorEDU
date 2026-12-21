@@ -43,8 +43,8 @@ const MESSAGES: Record<string, Entry> = {
   'home.verifyConfirm': { en: 'confirm this address now', ru: 'подтвердить адрес сейчас' },
   'home.noticeTitle': { en: 'This is practice, not a certificate.', ru: 'Это практика, а не сертификат.' },
   'home.noticeBody': {
-    en: 'Your camera stays on and the run is recorded so you can review it later. Nothing is proctored, nothing is sent anywhere, and there is no penalty for stopping halfway.',
-    ru: 'Камера включена, прогон записывается, чтобы вы могли его пересмотреть. Прокторинга нет, никуда ничего не отправляется, и за остановку на середине ничего не будет.',
+    en: 'While you speak, the camera preview is visible and your spoken answers are recorded so you can review them. Nothing is proctored, nothing is sent anywhere, and there is no penalty for stopping halfway.',
+    ru: 'Пока вы говорите, видна камера, а устные ответы записываются, чтобы вы могли их пересмотреть. Прокторинга нет, никуда ничего не отправляется, и за остановку на середине ничего не будет.',
   },
   'home.start': { en: 'Start a practice run', ru: 'Начать прогон' },
   'home.free': { en: 'Free and unlimited.', ru: 'Бесплатно и без ограничений.' },
@@ -95,14 +95,15 @@ const MESSAGES: Record<string, Entry> = {
   'nav.settings': { en: 'Settings', ru: 'Настройки' },
   'nav.admin': { en: 'Admin', ru: 'Админка' },
   'nav.signOut': { en: 'Sign out', ru: 'Выйти' },
+  'nav.footer': { en: 'practice estimate, not a certificate', ru: 'тренировочная оценка, не сертификат' },
 
   'result.estimate': { en: 'Your estimate', ru: 'Ваша оценка' },
   'result.outOf': { en: 'out of 160 - estimate', ru: 'из 160 - оценка' },
   'result.answered': { en: 'questions answered', ru: 'вопросов отвечено' },
   'result.of': { en: 'of', ru: 'из' },
   'result.disclosure': {
-    en: 'This run was self-administered. Camera was on and recorded. This is not a proctored certification, and no institution should treat it as one. It is a measure of where you are today.',
-    ru: 'Этот прогон пройден самостоятельно. Камера была включена, запись сохранена. Это не сертификация с прокторингом, и ни один вуз не должен считать её таковой. Это оценка вашего уровня на сегодня.',
+    en: 'This run was self-administered. The camera preview was on while you spoke and your spoken answers were recorded. This is not a proctored certification, and no institution should treat it as one. It is a measure of where you are today.',
+    ru: 'Этот прогон пройден самостоятельно. Пока вы говорили, была видна камера, а устные ответы записаны. Это не сертификация с прокторингом, и ни один вуз не должен считать её таковой. Это оценка вашего уровня на сегодня.',
   },
   'result.breakdown': { en: 'Where the score comes from', ru: 'Из чего складывается оценка' },
   'result.integrated': { en: 'Integrated subscores', ru: 'Интегральные сабскоры' },
