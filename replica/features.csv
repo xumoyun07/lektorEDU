@@ -46,7 +46,7 @@ feature,area,priority,original,clone,notes
 "Overall score 10-160 rounded to the nearest 5","scoring","must","yes","yes","enforced by a database constraint"
 "Individual subscores: reading / writing / speaking / listening","scoring","must","yes","yes","added 1 July 2024"
 "Integrated subscores: literacy / comprehension / conversation / production","scoring","must","yes","yes","averages of their pairs, also enforced in SQL"
-"Automated scoring of written answers","scoring","must","partial","partial","DeepSeek then Gemini when a key is set, cached in SQL; offline rubric otherwise"
+"Automated scoring of written answers","scoring","must","yes","yes","model-graded live via DeepSeek (Gemini fallback) with SQL cache; the offline rubric is only a runtime fallback"
 "Automated scoring of spoken answers","scoring","must","partial","partial","browser transcript goes through the same model path; duration only when there is no transcript"
 "Result page: score gauge, subscores, answer review","results","must","yes","yes",""
 "Recorded session video attached to the result","results","should","partial","partial","per-answer audio, no session video"

@@ -15,6 +15,7 @@ import { VerifyScreen } from './screens/Verify.tsx';
 import { ForgotScreen, ResetScreen } from './screens/Password.tsx';
 import { LandingScreen } from './screens/Landing.tsx';
 import { HelpScreen } from './screens/Help.tsx';
+import { LegalScreen } from './screens/Legal.tsx';
 
 type Session = {
   user: User | null;
@@ -172,6 +173,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<LandingScreen />} />
           <Route path="/help" element={<HelpScreen />} />
+          <Route path="/legal/:page" element={<LegalScreen />} />
           <Route path="/login" element={user ? <Navigate to="/app" replace /> : <AuthScreen />} />
           <Route path="/verify" element={<VerifyScreen />} />
           <Route path="/forgot" element={<ForgotScreen />} />

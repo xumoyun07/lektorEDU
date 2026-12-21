@@ -99,6 +99,7 @@ export function LandingScreen() {
 
       <footer className="landing-footer">
         <span>{copy.footer}</span>
+        <span><Link to="/legal/terms">Terms</Link> - <Link to="/legal/privacy">Privacy</Link> - <Link to="/legal/cookies">Cookies</Link></span>
         <span>{copy.disclaimer}</span>
       </footer>
     </div>

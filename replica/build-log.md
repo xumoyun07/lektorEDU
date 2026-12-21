@@ -306,3 +306,12 @@ navigation fallback. Verified with the preview server killed (not emulated): rel
 landing page ("lektor EDU ... Find out where your English actually is...").
 
 The debug instrumentation was removed; `web/public/sw.debug-original.js` and the sw-debug test scripts are gone.
+## M15 - deploy preflight (2026-12-21)
+
+- Added Terms, Privacy and Cookies pages (/legal/:page) with links from the landing and help footers;
+  listed processors (DeepSeek, Google Gemini, Resend, host), retention and data rights.
+- Wrote replica/deploy.md with the preflight table, blockers and the exact env vars / steps once accounts exist.
+- Moved tests/original.mjs to replica/tools/ (research-only, not shipped).
+- Feature matrix: written-answer scoring promoted to yes (live model path verified); spoken stays partial.
+- Preflight: tsc 0, all suites pass, build passes, parity 90.1 (25/26 must), sweep fails on 9 mandatory
+  disclaimer strings only (decision needed), no live deployment yet.

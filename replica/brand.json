@@ -1,0 +1,13 @@
+{
+  "avoid": [
+    "Duolingo English Test",
+    "Duolingo"
+  ],
+  "domains": [
+    "duolingo.com"
+  ],
+  "colors": [
+    "#58cc02",
+    "#235390"
+  ]
+}
