@@ -1,6 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { config, uploadsDir } from './config.ts';
+import { deleteOldObjects } from './storage.ts';
 import { q } from './db.ts';
 
 export type RetentionReport = {
@@ -22,23 +20,9 @@ const ABANDON_DAYS = Number(process.env.ATTEMPT_ABANDON_DAYS ?? 7);
  */
 export async function runRetention(now = new Date()): Promise<RetentionReport> {
   const mediaCutoff = new Date(now.getTime() - MEDIA_DAYS * 24 * 60 * 60 * 1000);
-  let mediaDeleted = 0;
-  let bytesFreed = 0;
-
-  for (const entry of fs.readdirSync(uploadsDir, { withFileTypes: true })) {
-    if (!entry.isFile()) continue;
-    const file = path.join(uploadsDir, entry.name);
-    try {
-      const stat = fs.statSync(file);
-      if (stat.mtime < mediaCutoff) {
-        bytesFreed += stat.size;
-        fs.unlinkSync(file);
-        mediaDeleted += 1;
-      }
-    } catch {
-      // a file that vanished between readdir and stat is already gone
-    }
-  }
+  const removed = await deleteOldObjects(mediaCutoff);
+  const mediaDeleted = removed.deleted;
+  const bytesFreed = removed.bytes;
 
   const sessions = await q<{ id: string }>(
     'delete from sessions where expires_at < now() returning id',
@@ -85,4 +69,3 @@ export function startRetention() {
   timer.unref?.();
   console.log(`[retention] every 6h, media kept ${MEDIA_DAYS} days, empty runs closed after ${ABANDON_DAYS}`);
 }
-

@@ -15,6 +15,7 @@ import { computeScoreSet, scoreItem, skillOf, type Response as Answer } from './
 import { gradeText, llmConfigured, scoringStatus } from './llm.ts';
 import { mailMode, readOutbox, sendMail } from './mailer.ts';
 import { runRetention, startRetention } from './retention.ts';
+import { getObject, putObject } from './storage.ts';
 import { consumeToken, issueToken } from './tokens.ts';
 
 const app = express();
@@ -643,7 +644,7 @@ app.post('/api/uploads', requireAuth, express.raw({ type: '*/*', limit: '12mb' }
   const body = req.body as Buffer;
   if (!Buffer.isBuffer(body) || body.length === 0) return res.status(400).json({ error: 'empty' });
   const key = `${crypto.randomUUID()}.${ext}`;
-  fs.writeFileSync(path.join(uploadsDir, key), body);
+  await putObject(key, body, String(req.headers['content-type'] ?? ''));
   res.status(201).json({ key });
 }));
 

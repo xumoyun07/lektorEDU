@@ -72,3 +72,35 @@ retention job output every 6 h, database size, uptime on /api/health, and the fi
 - Nothing has been deployed or tested on a public URL.
 - The offline shell works locally with the preview server stopped; not tested behind a real host/CDN.
 - Legal pages are drafts, not reviewed by a lawyer.
+## Cloudflare plan (decided 2026-12-21)
+
+One Worker, one origin (no CORS):
+
+- static SPA = Workers Static Assets from `web/dist` (SPA fallback built in),
+- `/api/*` = Worker route forwarded to `LektorContainer`, a Durable Object running the Express API in a
+  Cloudflare Container (image built from the root `Dockerfile`), instance `basic` (1 GiB), sleeps after 5 min idle,
+- Postgres = Neon free (Cloudflare does not offer managed Postgres),
+- media = Cloudflare R2 through the S3 API (`STORAGE=r2`), because container disks are ephemeral.
+
+Cost: Workers Paid is required for Containers ($5/month minimum, includes 375 vCPU-min, 25 GiB-hours memory,
+200 GB-hours disk). With a 5-minute idle timeout a personal deployment should stay inside or close to the included
+usage; an always-warm container would cost roughly $7/month extra. R2 free tier is 10 GB.
+
+### What the user must do first
+
+1. Cloudflare account, Workers Paid plan enabled, and `npx wrangler login` (opens the browser).
+2. Buy/attach the domain to Cloudflare DNS.
+3. Create an R2 bucket (`lektor-media`) and an R2 API token with Object Read & Write; keep the four values.
+4. Create a Neon Postgres database, apply `replica/schema.sql` once to it, then `npm run db:seed` pointed at it.
+5. Set the Worker secrets: DATABASE_URL, DEEPSEEK_API_KEY, GEMINI_API_KEY, R2_ACCOUNT_ID, R2_BUCKET,
+   R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, MAIL_FROM (optional RESEND_API_KEY).
+6. Change `WEB_ORIGIN` in wrangler.jsonc from the placeholder to the real https origin.
+7. Deploy: `npm run cf:deploy` (builds the web, builds and pushes the container image, deploys the Worker).
+8. On the Worker's custom domain, verify /api/health shows engine=model, then run the core flow and an
+   offline reload.
+
+### Not verified yet
+
+- R2 storage path: written and typechecked, not run against a real R2 bucket.
+- `wrangler deploy` against the real account (no login here). Docker build + container health were verified locally.
+- The container's cold start and the first request after sleep have not been timed.

@@ -315,3 +315,18 @@ The debug instrumentation was removed; `web/public/sw.debug-original.js` and the
 - Feature matrix: written-answer scoring promoted to yes (live model path verified); spoken stays partial.
 - Preflight: tsc 0, all suites pass, build passes, parity 90.1 (25/26 must), sweep fails on 9 mandatory
   disclaimer strings only (decision needed), no live deployment yet.
+## M16 - Cloudflare deployment prep (2026-12-21)
+
+Decided: Cloudflare hosts everything in one Worker. Static SPA via Workers Static Assets
+(`not_found_handling: single-page-application`), `/api/*` forwarded to the existing Express API running in a
+Cloudflare Container (Durable Object, `basic` instance, sleeps after 5 min idle). Cloudflare has no managed
+Postgres, so the database stays external (Neon free); uploads move to R2 because container disks are ephemeral.
+Requires the Workers Paid plan ($5/month) - Containers are not on the free plan.
+
+- `server/src/storage.ts`: STORAGE=local|r2; put/get/list/delete via R2 S3 API (aws4fetch). Uploads, /api/media
+  and the retention job now go through it. Local mode unchanged; all suites still pass.
+- `cloudflare/worker/src/index.ts`, `wrangler.jsonc`, `Dockerfile`, `.dockerignore`; `wrangler` dev dependency;
+  scripts `cf:deploy`, `cf:dev`, `cf:whoami`.
+- Built the Docker image and ran it against the local database: /api/health returns ok with db:true.
+- Not done: account login, R2 bucket (the R2 path has not been exercised against a real bucket), production
+  Postgres, custom domain, secrets, deploy.
