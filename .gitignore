@@ -18,3 +18,4 @@ replica/diffs/
 # Cloudflare dev/deploy caches
 .wrangler
 .cf-dry
+.neon

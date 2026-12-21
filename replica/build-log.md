@@ -356,3 +356,16 @@ Cloudflare Worker Free (static SPA + /api proxy + 10-minute cron keep-warm) -> R
 - Also fixed the /api/media route to actually use the storage abstraction (the earlier replacement had not
   matched; only local disk mode was working).
 - Local checks: tsc 0; smoke, auth 22, retention 7, robustness 7 green; worker redeployed.
+## M19 - Neon database linked and seeded (2026-12-21)
+
+- Neon CLI installed (9.22.2); OAuth already approved; ran `neon init -y --no-agent-setup --org-id
+  org-damp-truth-38561495 --project-id damp-tooth-06693844`; AI_AGENT=deepseek-harness for attribution because
+  Neon's `--agent` list has no DeepSeek Harness.
+- Linked project lektorEDU (branch production, region ap-southeast-1); .env populated with pooled and direct
+  URLs; neon.ts + @neon/config + @neon/env added.
+- Applied schema to Neon and seeded the full bank: exported all 317 local items into
+  server/src/seed-bank.json (seed.ts previously inserted only 39), added scripts/apply-schema.mjs +
+  npm run db:schema.
+- Verified auth/health against Neon; removed the 4 temporary test users.
+- Installed neon and neon-postgres skills into ~/.dsh/skills (Neon agent setup does not support DSH; no MCP).
+- Render region moved to singapore to match the Neon project.

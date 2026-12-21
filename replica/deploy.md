@@ -175,3 +175,28 @@ domain is optional; point it at the Worker as a custom domain after the first de
   minutes; the 10-minute ping keeps it awake while the cron runs.
 - Recordings are in Postgres bytea; with 30-day retention the free 1 GB is enough for a personal deployment.
 - Media download goes through the API and counts against Neon egress (5 GB/project/month).
+## Neon linked (2026-12-21)
+
+- `neon init` linked the existing project **lektorEDU** (`damp-tooth-06693844`), org `org-damp-truth-38561495`,
+  branch `production`; region ap-southeast-1 (Singapore). `.neon` holds the link and is gitignored.
+- `.env` now has `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct), plus NEON_BRANCH,
+  NEON_BRANCH_ID and NEON_FUNCTION_HOST_SUFFIX. The old local .env is backed up at
+  `Z:\training\.lektor-env-backup` (outside the repo). Restarting the API locally now talks to Neon; pass an
+  explicit `DATABASE_URL` when local Docker Postgres is wanted (e.g. for test runs).
+- `neon.ts` created; `@neon/config` and `@neon/env` added. New script `npm run db:schema` applies
+  `replica/schema.sql` through node-postgres (no local psql needed).
+- Schema applied to Neon (13 tables incl. `media_objects`; active-attempt index present) and seeded: **317 items**
+  across 19 types. `server/src/seed-bank.json` now holds the full bank; `seed.ts` loads it (the old inline list
+  had only 39 items).
+- Verified against Neon via a temporary API on port 5560: /api/health db:true, signup 201 with cookie,
+  /api/auth/me 200, /api/attempts 200; test users removed.
+- Neon CLI has no DeepSeek Harness target (`--agent deepseek-harness` is rejected), so agent setup was skipped;
+  the `neon` and `neon-postgres` skills were fetched from
+  https://github.com/neondatabase/agent-skills into `~/.dsh/skills` instead. MCP is not configured: Neon's
+  installer does not target DSH and the DSH connectors UI bundle is not installed.
+- Render blueprint region changed from Frankfurt to **singapore** to sit next to the Neon project. Create the
+  render service in Singapore.
+
+Next: create the Render web service from `render.yaml`, fill env vars (DATABASE_URL from Neon, WEB_ORIGIN =
+https://lektor-edu.oilaviy-gazna.workers.dev, DEEPSEEK_API_KEY, GEMINI_API_KEY), then set `API_ORIGIN` in
+`wrangler.jsonc` to the Render URL and redeploy the Worker.

@@ -7,7 +7,7 @@ services:
     name: lektor-api
     runtime: docker
     plan: free
-    region: frankfurt
+    region: singapore
     healthCheckPath: /api/ping
     envVars:
       - key: NODE_ENV
