@@ -260,3 +260,21 @@ Suites after: tsc 0, smoke 20, auth 22, retention 7, llm stub 10, new-kinds 12 -
    - Russian plural for word counters (слово/слова/слов); verify failure no longer renders a raw key.
 
 Suites: tsc 0, smoke 20+ (with revoke and audio-key assertions), build 372.4 KB (114.5 KB gzip).
+## M12 - audit follow-up, item 3 (2026-12-21)
+
+- Motion tokens: --ease-out, --dur-hover, --dur-question, --dur-result; CSS literal curves replaced.
+- Press feedback: .btn:active translateY(1px) scale(0.98); .option:active scale(0.98); both neutralised under
+  prefers-reduced-motion.
+- Item options are now role=radiogroup with role=radio, aria-checked, roving tabindex and arrow/Home/End keys.
+- Auth tabs and Admin tabs are real tabs: ids, aria-controls, tabpanels with aria-labelledby, arrow keys
+  (fixed the handler to move from the focused tab, not from stale state).
+- Admin: client-side filter (text + status) with a visible count; toast for action results (4.5 s).
+- PWA: manifest.webmanifest, 4 PNG icons generated from the favicon geometry (192/512/maskable/apple-touch),
+  service worker (shell cache, API never cached), registration in production builds only, offline
+  navigation falls back to the cached shell, first-load chunks are added to the cache after ready.
+  Verified: SW active and controlling; cached JS asset served offline via SW fetch (200, 366 KB); manifest
+  with 3 icons served. NOT verified: a full offline reload of the built app in Chromium still shows an
+  empty body in the harness - the offline shell is partial for now.
+- Mobile baseline: -webkit-text-size-adjust, touch-action, user-select none on controls, overscroll contain.
+
+Checks: tsc 0; smoke, auth 22, retention 7, new-kinds 12, pwa-a11y 10 - green; build 375.9 KB (115.7 gzip).

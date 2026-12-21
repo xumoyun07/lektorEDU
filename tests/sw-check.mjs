@@ -1,0 +1,15 @@
+import { createRequire } from 'node:module';
+const require = createRequire('Z:/training/fitbod-clone/package.json');
+const { chromium } = require('playwright');
+const b = await chromium.launch();
+const ctx = await b.newContext();
+const p = await ctx.newPage();
+await p.goto('http://127.0.0.1:4175/', { waitUntil: 'networkidle' });
+const sw = await p.evaluate(async () => { if (!('serviceWorker' in navigator)) return 'no api'; const reg = await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(() => r(null), 8000))]); return reg && reg.active ? 'active: ' + reg.active.scriptURL : 'no active worker'; });
+console.log('service worker:', sw);
+await p.waitForTimeout(1500);
+await ctx.setOffline(true);
+await p.reload({ waitUntil: 'domcontentloaded' }).catch(e => console.log('reload offline err:', String(e).slice(0, 80)));
+const text = await p.locator('body').innerText().catch(() => '');
+console.log('offline body starts:', text.slice(0, 80).replace(/\s+/g, ' '));
+await b.close();

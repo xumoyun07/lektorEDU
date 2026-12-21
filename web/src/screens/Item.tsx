@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import type { Item } from '../api.ts';
 import { Recorder } from './Recorder.tsx';
 import { useI18n } from '../App.tsx';
@@ -108,6 +108,34 @@ export function ItemView({
     }
   }
 
+  function onRadioKey(event: KeyboardEvent<HTMLButtonElement>, index: number, count: number) {
+    const keys = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    let next = choice === null ? index : choice;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = (next + 1) % count;
+    else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') next = (next - 1 + count) % count;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = count - 1;
+    setChoice(next);
+    const group = event.currentTarget.parentElement;
+    const buttons = group ? Array.from(group.querySelectorAll<HTMLButtonElement>('[role="radio"]')) : [];
+    buttons[next]?.focus();
+  }
+
+  function radioProps(index: number, count: number) {
+    return {
+      key: index,
+      type: 'button' as const,
+      role: 'radio' as const,
+      className: 'option',
+      'aria-checked': choice === index,
+      tabIndex: (choice === null ? index === 0 : choice === index) ? 0 : -1,
+      onClick: () => setChoice(index),
+      onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => onRadioKey(event, index, count),
+    };
+  }
+
   return (
     <div>
       <p className="tiny muted" style={{ marginBottom: 10 }}>
@@ -122,17 +150,9 @@ export function ItemView({
               {p.before} <span className="gap-slot">{choice !== null ? p.options[choice] : '?'}</span> {p.after}
             </p>
           )}
-          <div className="options" role="group" aria-label={p.prompt}>
+          <div className="options" role="radiogroup" aria-label={p.prompt}>
             {p.options.map((option, index) => (
-              <button
-                key={option + index}
-                type="button"
-                className="option"
-                aria-pressed={choice === index}
-                onClick={() => setChoice(index)}
-              >
-                {option}
-              </button>
+              <button {...radioProps(index, p.options.length)}>{option}</button>
             ))}
           </div>
         </>
@@ -142,17 +162,9 @@ export function ItemView({
         <>
           <h2 style={{ marginBottom: 14 }}>{p.prompt}</h2>
           <p style={{ fontSize: 30, fontWeight: 650, letterSpacing: '-0.01em', marginBottom: 14 }}>{p.word}</p>
-          <div className="options" role="group" aria-label={p.prompt}>
+          <div className="options" role="radiogroup" aria-label={p.prompt}>
             {['Yes, it is a word', 'No, it is not'].map((label, index) => (
-              <button
-                key={label}
-                type="button"
-                className="option"
-                aria-pressed={choice === index}
-                onClick={() => setChoice(index)}
-              >
-                {label}
-              </button>
+              <button {...radioProps(index, 2)}>{label}</button>
             ))}
           </div>
         </>
@@ -246,13 +258,15 @@ export function ItemView({
           <h2 style={{ marginBottom: 14 }}>{p.prompt}</h2>
           {p.title && <p className="tiny muted" style={{ marginBottom: 6 }}>{p.title}</p>}
           <p className="small" style={{ marginBottom: 10, fontWeight: 600 }}>{p.question}</p>
-          <div className="options" role="group" aria-label="Select the sentence that answers the question">
+          <div className="options" role="radiogroup" aria-label="Select the sentence that answers the question">
             {splitSentences(p.passage).map((sentence, index) => (
               <button
                 key={index}
                 type="button"
+                role="radio"
                 className="option"
-                aria-pressed={highlight === sentence}
+                aria-checked={highlight === sentence}
+                tabIndex={highlight === null ? (index === 0 ? 0 : -1) : (highlight === sentence ? 0 : -1)}
                 onClick={() => setHighlight(sentence)}
               >
                 {sentence}
@@ -296,17 +310,9 @@ export function ItemView({
               {Math.max(0, (p.maxReplays ?? 2) - replays)} {t('item.replaysLeft')}
             </span>
           </div>
-          <div className="options" role="group" aria-label={p.prompt}>
+          <div className="options" role="radiogroup" aria-label={p.prompt}>
             {p.options.map((option, index) => (
-              <button
-                key={option + index}
-                type="button"
-                className="option"
-                aria-pressed={choice === index}
-                onClick={() => setChoice(index)}
-              >
-                {option}
-              </button>
+              <button {...radioProps(index, p.options.length)}>{option}</button>
             ))}
           </div>
         </>

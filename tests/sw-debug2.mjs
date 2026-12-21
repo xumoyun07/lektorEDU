@@ -1,0 +1,21 @@
+import { createRequire } from 'node:module';
+const require = createRequire('Z:/training/fitbod-clone/package.json');
+const { chromium } = require('playwright');
+const b = await chromium.launch();
+const ctx = await b.newContext();
+const p = await ctx.newPage();
+await p.goto('http://127.0.0.1:4175/', { waitUntil: 'networkidle' });
+await p.evaluate(async () => navigator.serviceWorker.ready);
+await p.waitForTimeout(2500);
+const asset = await p.evaluate(() => [...document.scripts].map(s => s.src && new URL(s.src).pathname).find(Boolean));
+console.log('asset:', asset);
+const check = await p.evaluate(async (a) => {
+  const hit = await caches.match(a);
+  const named = await caches.open('lektor-shell-v1').then(c => c.match(a));
+  return { viaDefault: hit ? hit.status : 'MISS', viaCache: named ? named.status : 'MISS' };
+}, asset);
+console.log('cache match on page:', JSON.stringify(check));
+await ctx.setOffline(true);
+const fetched = await p.evaluate(async (a) => { try { const r = await fetch(a); return 'status ' + r.status + ' len ' + (await r.text()).length; } catch (e) { return 'fetch failed: ' + e.message; } }, asset);
+console.log('offline fetch via SW:', fetched);
+await b.close();

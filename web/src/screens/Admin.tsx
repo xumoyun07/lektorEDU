@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { api, type AdminAttempt, type AdminItem, type Health, type SupportTicket } from '../api.ts';
 
 const dateFmt = new Intl.DateTimeFormat('en-GB', { dateStyle: 'short', timeStyle: 'short' });
@@ -75,6 +75,8 @@ export function AdminScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   const [creating, setCreating] = useState(false);
   const [type, setType] = useState('read_and_select');
@@ -91,6 +93,38 @@ export function AdminScreen() {
   }
 
   useEffect(load, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), 4500);
+    return () => window.clearTimeout(id);
+  }, [notice]);
+
+  const visibleItems = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return items.filter(item => {
+      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (!needle) return true;
+      return (item.prompt + ' ' + item.type + ' ' + item.cefr).toLowerCase().includes(needle);
+    });
+  }, [items, query, statusFilter]);
+
+  const tabs: Array<{ id: 'items' | 'attempts' | 'support'; label: string }> = [
+    { id: 'items', label: 'Item bank' },
+    { id: 'attempts', label: 'Attempts' },
+    { id: 'support', label: 'Support (' + tickets.length + ')' },
+  ];
+
+  function onTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const buttons = Array.from(event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]') ?? []);
+    const index = buttons.indexOf(event.currentTarget);
+    if (index < 0) return;
+    const nextIndex = (index + (event.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length;
+    setTab(tabs[nextIndex].id);
+    buttons[nextIndex]?.focus();
+  }
 
   function pickType(next: string) {
     setType(next);
@@ -166,16 +200,46 @@ export function AdminScreen() {
           </p>
         )}
         {error && <p className="error" role="alert" style={{ marginTop: 12 }}>{error}</p>}
-        {notice && <p className="tiny" style={{ color: 'var(--success)', marginTop: 12 }}>{notice}</p>}
         <div className="tabs" role="tablist" style={{ marginTop: 20, marginBottom: 0 }}>
-          <button role="tab" aria-selected={tab === 'items'} onClick={() => setTab('items')}>Item bank</button>
-          <button role="tab" aria-selected={tab === 'attempts'} onClick={() => setTab('attempts')}>Attempts</button>
-          <button role="tab" aria-selected={tab === 'support'} onClick={() => setTab('support')}>Support ({tickets.length})</button>
+          {tabs.map(item => (
+            <button
+              key={item.id}
+              id={'admin-tab-' + item.id}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              aria-controls={'admin-panel-' + item.id}
+              tabIndex={tab === item.id ? 0 : -1}
+              onKeyDown={onTabKey}
+              onClick={() => setTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
       </section>
 
       {tab === 'items' && (
-        <>
+        <div role="tabpanel" id="admin-panel-items" aria-labelledby="admin-tab-items">
+          <section className="card">
+            <div className="row" style={{ gap: 12 }}>
+              <div className="field" style={{ flex: 2, minWidth: 200, marginBottom: 0 }}>
+                <label htmlFor="admin-filter">Filter items</label>
+                <input id="admin-filter" type="search" placeholder="Prompt, type or CEFR..." value={query} onChange={e => setQuery(e.target.value)} />
+              </div>
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="admin-status">Status</label>
+                <select id="admin-status" className="option" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+                  <option value="all">All</option>
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                  <option value="retired">Retired</option>
+                </select>
+              </div>
+              <span className="tiny muted" style={{ alignSelf: 'flex-end', paddingBottom: 12 }}>{visibleItems.length} of {items.length}</span>
+            </div>
+          </section>
+
           <section className="card">
             <div className="spread">
               <h2>New item</h2>
@@ -220,7 +284,7 @@ export function AdminScreen() {
 
           <section className="card">
             <ul className="list">
-              {items.map(item => (
+              {visibleItems.map(item => (
                 <li key={item.id} className="attempt-row" style={{ alignItems: 'flex-start' }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="small" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -242,10 +306,11 @@ export function AdminScreen() {
               ))}
             </ul>
           </section>
-        </>
+        </div>
       )}
 
       {tab === 'support' && (
+        <div role="tabpanel" id="admin-panel-support" aria-labelledby="admin-tab-support">
         <section className="card">
           <div className="spread">
             <h2>Support tickets</h2>
@@ -269,9 +334,11 @@ export function AdminScreen() {
             ))}
           </ul>
         </section>
+        </div>
       )}
 
       {tab === 'attempts' && (
+        <div role="tabpanel" id="admin-panel-attempts" aria-labelledby="admin-tab-attempts">
         <section className="card">
           <ul className="list">
             {attempts.map(attempt => (
@@ -294,7 +361,10 @@ export function AdminScreen() {
             ))}
           </ul>
         </section>
+        </div>
       )}
+
+      {notice && <div className="toast" role="status">{notice}</div>}
     </main>
   );
 }
