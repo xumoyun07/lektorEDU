@@ -330,3 +330,15 @@ Requires the Workers Paid plan ($5/month) - Containers are not on the free plan.
 - Built the Docker image and ran it against the local database: /api/health returns ok with db:true.
 - Not done: account login, R2 bucket (the R2 path has not been exercised against a real bucket), production
   Postgres, custom domain, secrets, deploy.
+## M17 - free hosting switch (2026-12-21)
+
+User chose free hosting, so Cloudflare Containers (Workers Paid) were dropped. Free topology:
+Cloudflare Worker Free (static SPA + /api proxy + 10-minute cron keep-warm) -> Render Free web service
+(Docker image, Express API) -> Neon Free Postgres, media in R2 Free.
+
+- Worker rewritten as a proxy (no containers); wrangler.jsonc now assets + API_ORIGIN + cron, no paid features.
+- render.yaml blueprint for the free Docker web service.
+- API: trust proxy = 1 so per-visitor rate limits work behind the Worker; X-Forwarded-For set by the Worker.
+- Verified locally: wrangler dev with built SPA; signup, cookie across reload and POST /api/attempts (201)
+  through the Worker; dry-run deploy exits 0; Docker image health ok; smoke/auth/robustness green.
+- Not verified: real Cloudflare/Render/Neon/R2 deploys (needs the accounts).

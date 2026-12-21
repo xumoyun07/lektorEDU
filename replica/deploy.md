@@ -72,7 +72,7 @@ retention job output every 6 h, database size, uptime on /api/health, and the fi
 - Nothing has been deployed or tested on a public URL.
 - The offline shell works locally with the preview server stopped; not tested behind a real host/CDN.
 - Legal pages are drafts, not reviewed by a lawyer.
-## Cloudflare plan (decided 2026-12-21)
+## Cloudflare plan with Containers (superseded: paid, kept for reference)
 
 One Worker, one origin (no CORS):
 
@@ -104,3 +104,56 @@ usage; an always-warm container would cost roughly $7/month extra. R2 free tier 
 - R2 storage path: written and typechecked, not run against a real R2 bucket.
 - `wrangler deploy` against the real account (no login here). Docker build + container health were verified locally.
 - The container's cold start and the first request after sleep have not been timed.
+## Free plan (decided 2026-12-21)
+
+Containers need Workers Paid, so they are out. Everything below is free:
+
+| part | service | limits that matter |
+| --- | --- | --- |
+| SPA + API proxy + cron | **Cloudflare Worker Free** (`wrangler.jsonc`) | 100k requests/day, 10 ms CPU (it only proxies and serves static assets); static assets and cron triggers included; workers.dev subdomain is free, a custom domain only costs the domain |
+| API compute | **Render Free web service** (`render.yaml`, builds the root `Dockerfile`) | sleeps after 15 idle minutes, ~1 min cold start; 750 instance-hours/month (a full 31-day month is 744 h, so always-on fits); ephemeral disk |
+| Postgres | **Neon Free** | external because Cloudflare has no managed Postgres; do not use Render's free Postgres (it expires after 30 days) |
+| media | **R2 Free** | 10 GB; needed because Render's free disk is ephemeral (`STORAGE=r2`) |
+
+Domain names: the free setup works on `lektor-edu.<you>.workers.dev` and `<service>.onrender.com`. A custom
+domain is optional; point it at the Worker as a custom domain after the first deploy.
+
+### How the pieces talk
+
+- Browser only sees the Worker origin. Static files come from Workers Static Assets; `/api/*` is proxied to
+  `API_ORIGIN` (the Render URL). Cookies stay same-origin, so no SameSite=None and no CORS pain.
+- The Worker overwrites `X-Forwarded-For` with the visitor's `CF-Connecting-IP`; the API sets
+  `trust proxy = 1` so rate limits stay per visitor.
+- The Worker's cron (`*/10 * * * *`) calls `/api/health` on Render to keep the free instance warm.
+- State-changing API requests check the `Origin` header against `WEB_ORIGIN`, so Render's `WEB_ORIGIN` must be
+  the Worker origin (otherwise POSTs return 403 `bad_origin`).
+
+### What the user must do
+
+1. Cloudflare account + `npx wrangler login` (or `node node_modules/wrangler/bin/wrangler.js login`).
+2. Render account, connect the GitHub repo. Either apply `render.yaml` or create a Web Service from the repo:
+   runtime Docker, plan Free, health check `/api/health`.
+3. Neon account: create a database, run `psql "$DATABASE_URL" -f replica/schema.sql` once (never `db:migrate`),
+   then `DATABASE_URL=... npm run db:seed` locally against it.
+4. R2 bucket + API token (Object Read & Write).
+5. Render environment variables: `WEB_ORIGIN`, `DATABASE_URL`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`,
+   `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `MAIL_FROM`, optionally
+   `RESEND_API_KEY`; `SCORING_MODE=model`, `STORAGE=r2` are in `render.yaml`.
+6. Deploy in this order: (a) set `API_ORIGIN` in `wrangler.jsonc` to the Render URL, (b) `npm run cf:deploy`,
+   note the workers.dev URL, (c) set `WEB_ORIGIN` on Render to that URL and redeploy if needed.
+   If using a custom domain, attach it to the Worker and use it as `WEB_ORIGIN`.
+7. Live checks: `/api/health` through the Worker, sign up, answer a run, open a result, share and revoke,
+   upload a spoken answer (R2), delete the account, reload offline.
+
+### Verified locally for this topology
+
+- `wrangler dev` with the built SPA + `/api/*` proxy: signup, session cookie across reload and a POST
+  (`201`) all worked through the Worker origin.
+- `wrangler deploy --dry-run` exits 0 (config + bundle valid).
+- The API Docker image builds and `/api/health` is ok against Postgres.
+
+### Not verified
+
+- Real Render deploy (build, env, free spin-down), real Neon and real R2 access.
+- A real `wrangler deploy` against the account and a custom domain.
+- Whether the keep-warm cron stays inside Render's 750 hours (it should: 744 h max).

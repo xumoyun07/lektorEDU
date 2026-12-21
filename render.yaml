@@ -1,0 +1,42 @@
+# Free API host: Render web service, Free plan (spins down after 15 idle minutes;
+# the Cloudflare Worker cron pings /api/health every 10 minutes to keep it warm).
+# Ephemeral disk, so recordings live in R2 (STORAGE=r2). Postgres is external (Neon free).
+services:
+  - type: web
+    name: lektor-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SCORING_MODE
+        value: model
+      - key: STORAGE
+        value: r2
+      - key: LLM_PROVIDERS
+        value: deepseek,gemini
+      - key: MEDIA_RETENTION_DAYS
+        value: "30"
+      - key: ATTEMPT_ABANDON_DAYS
+        value: "7"
+      - key: WEB_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DEEPSEEK_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false

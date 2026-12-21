@@ -15,3 +15,6 @@ dist/
 # are never shipped (see replica/recon.md, "Screenshots are reference")
 replica/screens/
 replica/diffs/
+# Cloudflare dev/deploy caches
+.wrangler
+.cf-dry

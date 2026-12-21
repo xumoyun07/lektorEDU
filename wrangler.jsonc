@@ -1,37 +1,18 @@
-// Cloudflare deploy: static SPA + API container under one origin.
-// Secrets (wrangler secret put): DATABASE_URL, DEEPSEEK_API_KEY, GEMINI_API_KEY,
-// R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, RESEND_API_KEY, MAIL_FROM.
+// Cloudflare deploy (Free plan): SPA static assets + /api/* proxy to the free API host.
+// Cloudflare Workers Free: 100k requests/day, static assets and cron triggers included.
+// The API lives elsewhere for free (Render; see render.yaml) because Workers Free has a 10 ms CPU
+// limit and cannot run Express or password hashing. Media goes to R2 from the API.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lektor-edu",
   "main": "cloudflare/worker/src/index.ts",
   "compatibility_date": "2025-10-08",
-  "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "assets": {
     "directory": "./web/dist",
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*"]
   },
-  "containers": [
-    {
-      "class_name": "LektorContainer",
-      "scheduling_policy": "durable_object",
-      "images": { "base": { "dockerfile": "./Dockerfile" } }
-    }
-  ],
-  "durable_objects": {
-    "bindings": [{ "class_name": "LektorContainer", "name": "API_CONTAINER" }]
-  },
-  "exports": {
-    "LektorContainer": { "type": "durable-object", "storage": "sqlite" }
-  },
-  "vars": {
-    "WEB_ORIGIN": "https://lektor.example",
-    "SCORING_MODE": "model",
-    "LLM_PROVIDERS": "deepseek,gemini",
-    "STORAGE": "r2",
-    "MEDIA_RETENTION_DAYS": "30",
-    "ATTEMPT_ABANDON_DAYS": "7"
-  }
+  "vars": { "API_ORIGIN": "https://lektor-api.onrender.com" },
+  "triggers": { "crons": ["*/10 * * * *"] }
 }

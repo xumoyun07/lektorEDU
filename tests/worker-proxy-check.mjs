@@ -1,0 +1,24 @@
+import { createRequire } from 'node:module';
+const require = createRequire('Z:/training/fitbod-clone/package.json');
+const { chromium } = require('playwright');
+const app = 'http://127.0.0.1:8799';
+const b = await chromium.launch();
+const p = await b.newPage();
+const email = 'worker+' + Date.now() + '@example.com';
+await p.goto(app + '/login?mode=signup', { waitUntil: 'networkidle' });
+await p.fill('#name', 'Worker Test');
+await p.fill('#email', email);
+await p.fill('#password', 'correct-horse-9');
+await p.click('button[type=submit]');
+await p.waitForURL(app + '/app', { timeout: 20000 });
+console.log('signed up through the Worker proxy:', p.url());
+const greeting = await p.locator('h1').first().innerText();
+console.log('home greeting:', greeting.slice(0, 60));
+const post = await p.evaluate(async () => {
+  const r = await fetch('/api/attempts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  return { status: r.status, text: (await r.text()).slice(0, 80) };
+});
+console.log('POST /api/attempts through proxy:', JSON.stringify(post));
+const reload = await p.reload({ waitUntil: 'networkidle' });
+console.log('session survives reload:', (await p.locator('h1').first().innerText()).slice(0, 40));
+await b.close();

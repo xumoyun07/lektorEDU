@@ -19,6 +19,9 @@ import { getObject, putObject } from './storage.ts';
 import { consumeToken, issueToken } from './tokens.ts';
 
 const app = express();
+
+// behind the Cloudflare Worker proxy: use X-Forwarded-For for per-visitor rate limits
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '2mb' }));
 
