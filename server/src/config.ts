@@ -13,6 +13,21 @@ function loadEnv() {
 }
 loadEnv();
 
+// The public app prefers the Pages host (Google Trust Services -> GlobalSign chain). Older phones
+// reject the Let's Encrypt Generation Y chain currently served on *.workers.dev. When WEB_ORIGIN
+// is the workers.dev mirror, the canonical origin is the matching <worker>.pages.dev project;
+// PUBLIC_ORIGIN can override this for a custom domain.
+function pagesTwin(base: string): string | null {
+  try {
+    const url = new URL(base);
+    if (!url.hostname.endsWith('.workers.dev')) return null;
+    const worker = url.hostname.split('.')[0];
+    return worker ? `https://${worker}.pages.dev` : null;
+  } catch {
+    return null;
+  }
+}
+
 function originSet(base: string): string[] {
   const list = new Set<string>([base]);
   try {
@@ -25,11 +40,16 @@ function originSet(base: string): string[] {
   return [...list];
 }
 
+const webOrigin = process.env.WEB_ORIGIN ?? 'http://localhost:5173';
+const publicOrigin = process.env.PUBLIC_ORIGIN ?? pagesTwin(webOrigin) ?? webOrigin;
+
 export const config = {
   port: Number(process.env.PORT ?? 5555),
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://postgres:pw@localhost:55432/lektor',
-  webOrigin: process.env.WEB_ORIGIN ?? 'http://localhost:5173',
-  get webOrigins(): string[] { return originSet(this.webOrigin); },
+  webOrigin,
+  publicOrigin,
+  // accept the Workers mirror and the canonical Pages host (plus their localhost twins)
+  get webOrigins(): string[] { return [...new Set([...originSet(this.webOrigin), ...originSet(this.publicOrigin)])]; },
   dataDir: path.resolve(process.cwd(), '.data'),
   sessionTtlMs: 30 * 24 * 60 * 60 * 1000,
   sessionCookie: 'lektor_session',

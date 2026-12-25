@@ -38,7 +38,7 @@ app.use((req: Request, _res: Response, next: NextFunction) => {
   next();
 });
 
-// one origin, explicit, and only for state-changing calls
+// explicit allowlist for state-changing calls: Workers mirror + canonical Pages host
 app.use((req: Request, res: Response, next: NextFunction) => {
   const origin = req.headers.origin;
   // also accept the API's own origin: the SPA is served from this process on Render as a fallback host
@@ -95,7 +95,7 @@ app.post('/api/auth/signup', wrap(async (req, res) => {
 
 async function sendVerification(email: string) {
   const token = await issueToken(email, 'verify_email', 24 * 60 * 60 * 1000);
-  const link = `${config.webOrigin}/verify?token=${token}`;
+  const link = `${config.publicOrigin}/verify?token=${token}`;
   await sendMail({
     to: email,
     subject: 'Confirm your lektor EDU account',
@@ -157,7 +157,7 @@ app.post('/api/auth/forgot-password', wrap(async (req, res) => {
     const user = await one('select id from users where email = $1', [email]);
     if (user) {
       const token = await issueToken(email, 'reset_password', 60 * 60 * 1000);
-      const link = `${config.webOrigin}/reset?token=${token}`;
+      const link = `${config.publicOrigin}/reset?token=${token}`;
       await sendMail({
         to: email,
         subject: 'Reset your lektor EDU password',
@@ -561,7 +561,7 @@ app.post('/api/attempts/:id/submit', requireAuth, wrap(async (req, res) => {
     [attemptId],
   );
   if (owner) {
-    const link = `${config.webOrigin}/result/${attemptId}`;
+    const link = `${config.publicOrigin}/result/${attemptId}`;
     sendMail({
       to: owner.email,
       subject: `Your lektor result is ready: ${scores.overall}`,
@@ -611,7 +611,7 @@ app.post('/api/attempts/:id/share', requireAuth, wrap(async (req, res) => {
   const existing = await one<{ id: string; slug: string }>('select id, slug from shares where attempt_id = $1', [attempt.id]);
   if (existing) return res.json({ id: existing.id, slug: existing.slug });
   const rows = await q<{ id: string; slug: string }>('insert into shares (attempt_id, slug) values ($1, $2) returning id, slug', [attempt.id, makeSlug()]);
-  const link = `${config.webOrigin}/s/${rows[0].slug}`;
+  const link = `${config.publicOrigin}/s/${rows[0].slug}`;
   sendMail({
     to: user.email,
     subject: 'Your lektor result link is live',

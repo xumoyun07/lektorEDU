@@ -1,7 +1,7 @@
 // Full live run through the deployed stack (Worker -> Render -> Neon), then cleanup.
 import fs from 'node:fs';
 import pg from 'pg';
-const base = 'https://lektor-edu.oilaviy-gazna.workers.dev';
+const base = process.env.LIVE_APP_URL ?? 'https://lektor-edu.oilaviy-gazna.workers.dev';
 let cookie = '';
 async function call(method, path, body, timeoutMs = 180000) {
   const res = await fetch(base + path, { method, headers: { ...(cookie ? { cookie } : {}), ...(body === undefined ? {} : { 'content-type': 'application/json' }) }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });

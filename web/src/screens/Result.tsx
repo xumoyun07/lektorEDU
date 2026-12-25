@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, type ResultItem, type Scores } from '../api.ts';
+import { publicOrigin } from '../public-origin.ts';
 import { useI18n } from '../App.tsx';
 import { ScoreScale, ScoreValue } from '../components/Score.tsx';
 
@@ -119,7 +120,7 @@ export function ResultScreen() {
     if (!id) return;
     setShareError(null);
     if (slug) {
-      await navigator.clipboard?.writeText(window.location.origin + '/s/' + slug).catch(() => {});
+      await navigator.clipboard?.writeText(publicOrigin() + '/s/' + slug).catch(() => {});
       setShared(true);
       return;
     }
@@ -127,7 +128,7 @@ export function ResultScreen() {
     setSlug(out.slug);
     setShareId(out.id);
     setShared(true);
-    await navigator.clipboard?.writeText(window.location.origin + '/s/' + out.slug).catch(() => {});
+    await navigator.clipboard?.writeText(publicOrigin() + '/s/' + out.slug).catch(() => {});
   }
 
   if (error) return <p className="error" role="alert">{error}</p>;
@@ -199,7 +200,7 @@ export function ResultScreen() {
         <h2 style={{ marginBottom: 14 }}>{t('result.shareTitle')}</h2>
         {slug ? (
           <div className="row">
-            <code className="share-link">{window.location.origin}/s/{slug}</code>
+            <code className="share-link">{publicOrigin()}/s/{slug}</code>
             <button className="btn secondary" type="button" onClick={share}>{t('result.copy')}</button>
             <button className="btn ghost danger-text" type="button" onClick={revoke}>{t('result.revoke')}</button>
           </div>
