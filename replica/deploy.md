@@ -110,24 +110,31 @@ Containers need Workers Paid, so they are out. Everything below is free:
 
 | part | service | limits that matter |
 | --- | --- | --- |
-| SPA + API proxy + cron | **Cloudflare Worker Free** (`wrangler.jsonc`) | 100k requests/day, 10 ms CPU (it only proxies and serves static assets); static assets and cron triggers included; workers.dev subdomain is free, a custom domain only costs the domain |
+| Primary SPA + API proxy | **Cloudflare Pages Free** (`lektor-edu.pages.dev`, project `lektor-edu`) | free static hosting; Pages Functions 100k req/day; its `_worker.js` proxies `/api/*` and serves the SPA fallback. Its certificate chains to Google Trust Services -> GlobalSign, which older phones accept |
+| SPA mirror + API proxy + cron | **Cloudflare Worker Free** (`wrangler.jsonc`) | 100k requests/day, 10 ms CPU (it only proxies and serves static assets); static assets and cron triggers included; workers.dev subdomain is free, a custom domain only costs the domain |
 | API compute | **Render Free web service** (`render.yaml`, builds the root `Dockerfile`) | sleeps after 15 idle minutes, ~1 min cold start; 750 instance-hours/month (a full 31-day month is 744 h, so always-on fits); ephemeral disk |
 | Postgres | **Neon Free** | external because Cloudflare has no managed Postgres; do not use Render's free Postgres (it expires after 30 days) |
 | media | **Postgres** (the same Neon DB) | `STORAGE=db` keeps recordings in `media_objects` (bytea); 30-day retention; no card, no extra service. R2 remains an optional upgrade for large media |
 
-Domain names: the free setup works on `lektor-edu.<you>.workers.dev` and `<service>.onrender.com`. A custom
-domain is optional; point it at the Worker as a custom domain after the first deploy.
+Domain names: the free setup works on `lektor-edu.pages.dev` (primary, certificate-compatible),
+`lektor-edu.<you>.workers.dev` (mirror) and `<service>.onrender.com` (API + fallback). A custom domain is
+optional; point it at Cloudflare and set `PUBLIC_ORIGIN` to it.
 
 ### How the pieces talk
 
-- Browser only sees the Worker origin. Static files come from Workers Static Assets; `/api/*` is proxied to
-  `API_ORIGIN` (the Render URL). Cookies stay same-origin, so no SameSite=None and no CORS pain.
-- The Worker overwrites `X-Forwarded-For` with the visitor's `CF-Connecting-IP`; the API sets
-  `trust proxy = 1` so rate limits stay per visitor.
+- Browser normally sees the Pages origin. Static files come from Pages; its `_worker.js` proxies `/api/*` to
+  `API_ORIGIN` (the Render URL). The Worker mirror does the same for workers.dev. Cookies stay same-origin on
+  both hosts, so no SameSite=None and no browser CORS pain. The Render API host also serves the SPA in the same
+  process as a fallback.
+- The Worker and the Pages `_worker.js` overwrite `X-Forwarded-For` with the visitor's `CF-Connecting-IP`; the API
+  sets `trust proxy = 1` so rate limits stay per visitor.
 - The Worker's cron (`*/10 * * * *`) calls `/api/ping` on Render to keep the free instance warm; `/api/ping` does not
   touch the database, so Neon's free compute hours are spent only on real requests.
-- State-changing API requests check the `Origin` header against `WEB_ORIGIN`, so Render's `WEB_ORIGIN` must be
-  the Worker origin (otherwise POSTs return 403 `bad_origin`).
+- State-changing API requests check the `Origin` header against an allowlist: Render's `WEB_ORIGIN` (the Worker
+  mirror origin) and the canonical Pages origin. The API derives the Pages origin by replacing
+  `<name>.<account>.workers.dev` with `<name>.pages.dev`; set `PUBLIC_ORIGIN` to override it (e.g. a custom
+  domain). `WEB_ORIGIN` stays the Worker origin. Server-generated verify/reset/result/share links use the canonical
+  origin; client share links do the same through `web/src/public-origin.ts`.
 
 ### What the user must do
 
@@ -141,11 +148,14 @@ domain is optional; point it at the Worker as a custom domain after the first de
 5. Render environment variables: `WEB_ORIGIN`, `DATABASE_URL`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`,
    `MAIL_FROM`, optionally `RESEND_API_KEY`; `SCORING_MODE=model` and `STORAGE=db` are in `render.yaml`.
    Without an email provider, signup works (a session is created immediately) but password-reset mails do not.
-6. Deploy in this order: (a) set `API_ORIGIN` in `wrangler.jsonc` to the Render URL, (b) `npm run cf:deploy`,
-   note the workers.dev URL, (c) set `WEB_ORIGIN` on Render to that URL and redeploy if needed.
-   If using a custom domain, attach it to the Worker and use it as `WEB_ORIGIN`.
-7. Live checks: `/api/health` through the Worker, sign up, answer a run, open a result, share and revoke,
-   upload a spoken answer (R2), delete the account, reload offline.
+6. Deploy in this order: (a) set `API_ORIGIN` in `wrangler.jsonc` and at the top of `cloudflare/pages/_worker.js`
+   to the Render URL; (b) create the Pages project once: `wrangler pages project create lektor-edu --production-branch main`;
+   (c) `npm run cf:pages:deploy` (builds, prepares `.pages-dist`, deploys Pages); (d) `npm run cf:deploy` for the
+   Worker mirror; (e) set `WEB_ORIGIN` on Render to the Worker origin and redeploy if needed. If you prefer one
+   command, `npm run cf:deploy:all` rebuilds and deploys both Cloudflare targets; if you use a custom domain, set
+   `PUBLIC_ORIGIN` to it.
+7. Live checks: `/api/health` through Pages and the Worker, sign up, answer a run, open a result, share and revoke,
+   upload a spoken answer, delete the account, reload offline.
 
 ### Verified locally for this topology
 
@@ -159,22 +169,12 @@ domain is optional; point it at the Worker as a custom domain after the first de
 - Real Render deploy (build, env, free spin-down), real Neon and real R2 access.
 - A real `wrangler deploy` against the account and a custom domain.
 - Whether the keep-warm cron stays inside Render's 750 hours (it should: 744 h max).
-## Deployed so far (2026-12-21)
+## Deployed so far (2026-12-21; superseded by LIVE below)
 
-- Cloudflare Worker `lektor-edu` is live at **https://lektor-edu.oilaviy-gazna.workers.dev** (account already
-  logged in via OAuth): SPA static assets + `/api/*` proxy + 10-minute cron. API calls currently fail because
-  `API_ORIGIN` still points at the placeholder Render URL.
-- Neon and Render accounts do not exist yet. Next: create them, apply `replica/schema.sql` to Neon, set env vars
-  on Render, then set `API_ORIGIN` and `npm run cf:deploy`.
+- The first deploy was Cloudflare Worker `lektor-edu` at https://lektor-edu.oilaviy-gazna.workers.dev, with
+  `API_ORIGIN` still pointing at the placeholder Render URL at that moment.
+- Neon, Render and later the Pages primary host were created afterwards; the current table is under LIVE below.
 
-### Free-path limits worth knowing
-
-- Neon Free: 100 CU-hours and 1 GB storage per project, scales to zero; active compute is only spent on real
-  requests because the keep-warm cron hits `/api/ping`.
-- Render Free: 750 instance-hours/month; always-on fits (744 h in the longest month). Sleeps after 15 idle
-  minutes; the 10-minute ping keeps it awake while the cron runs.
-- Recordings are in Postgres bytea; with 30-day retention the free 1 GB is enough for a personal deployment.
-- Media download goes through the API and counts against Neon egress (5 GB/project/month).
 ## Neon linked (2026-12-21)
 
 - `neon init` linked the existing project **lektorEDU** (`damp-tooth-06693844`), org `org-damp-truth-38561495`,
@@ -202,11 +202,13 @@ The Render service and the Worker are live (see below; service name `lektor-api-
 
 | piece | live value |
 | --- | --- |
-| Public app (Cloudflare Worker, Free) | https://lektor-edu.oilaviy-gazna.workers.dev |
-| API (Render Free, Singapore, Docker) | https://lektor-api-5uoj.onrender.com |
+| Public app (primary, Cloudflare Pages Free) | https://lektor-edu.pages.dev (project `lektor-edu`) |
+| SPA mirror (Cloudflare Worker Free) | https://lektor-edu.oilaviy-gazna.workers.dev |
+| API + fallback app (Render Free, Singapore, Docker) | https://lektor-api-5uoj.onrender.com |
 | Database (Neon Free, Singapore) | project damp-tooth-06693844, branch production, 317 items |
 | Worker cron | pings `API_ORIGIN/api/ping` every 10 minutes (no DB touch) |
-| API_ORIGIN in wrangler.jsonc | https://lektor-api-5uoj.onrender.com (name `lektor-api` was taken) |
+| API_ORIGIN in wrangler.jsonc / Pages _worker.js | https://lektor-api-5uoj.onrender.com (name `lektor-api` was taken) |
+| Certificate | `lektor-edu.pages.dev`: WE1 (Google Trust Services) <- GTS Root R4 <- GlobalSign Root CA; `*.workers.dev`: Let's Encrypt Generation Y (older devices may reject it) |
 
 Verified on the live stack:
 - `/api/health` through the Worker -> db:true, engine=model, providers deepseek-chat, gemini-3.5-flash-lite;
@@ -216,6 +218,9 @@ Verified on the live stack:
 - share -> 201, public result matches, revoke -> 204, public link then 404;
 - manifest 200 (application/manifest+json), sw.js 200, icons 200;
 - test users removed from Neon after each check (cascades remove attempts/shares).
+- 2026-12-26: signup + attempt start through Pages and through the Worker mirror both passed (`live-check`), test
+  users removed; CORS matrix: Pages 401, Worker 401, Render self 401, unknown origin 403; `lektor-edu.pages.dev`
+  TLS chain authorised (TLS 1.3); Pages project deployment and SPA fallback routes verified.
 
 Operational notes:
 - Render blueprint service is named `lektor-api-5uoj` (the plain `lektor-api` name was unavailable); the
@@ -224,13 +229,38 @@ Operational notes:
 - Email is not required for signup/login. Without RESEND_API_KEY + a verified sender, password-reset mail is
   written to the container outbox and not delivered (the container is ephemeral, so it is effectively lost).
   Verify a sending domain in Resend and set MAIL_FROM + RESEND_API_KEY in Render to enable it.
-- `WEB_ORIGIN` on Render must stay equal to the Worker origin, otherwise state-changing API calls return 403.
+- `WEB_ORIGIN` on Render stays the Worker origin; the API derives and allows the Pages origin from it, so state-changing
+  calls from either host work. Set `PUBLIC_ORIGIN` if you use a custom domain.
 - Free limits: Cloudflare Worker 100k requests/day; Render sleeps after 15 idle minutes (the cron keeps it
   warm within 750 instance-hours/month); Neon 100 CU-hours and 1 GB storage per project.
 
 Live test scripts: `node tests/live-check.mjs` (browser signup/start, cleans up) and `node tests/live-run.mjs`
-(full 25-question run with share/revoke, cleans up). Both clean up through `LIVE_DATABASE_URL` when the local
+(full 25-question run with share/revoke, cleans up). They default to the canonical Pages host; pass
+`LIVE_APP_URL` to test the Worker or Render mirror. Both clean up through `LIVE_DATABASE_URL` when the local
 `.env` points at Docker Postgres (set it from `Z:\training\.lektor-env-neon` without printing it).
+
+## Canonical Pages host (2026-12-26)
+
+The primary URL is **https://lektor-edu.pages.dev** (Cloudflare Pages project `lektor-edu`). Pages serves the SPA
+and its `_worker.js` proxies `/api/*` to Render. The Worker at workers.dev remains as a mirror, and the Render API
+host still serves the SPA as a fallback.
+
+- Why: `lektor-edu.pages.dev` presents `pages.dev <- WE1 (Google Trust Services) <- GTS Root R4 <- GlobalSign Root CA`,
+  while `*.workers.dev` currently presents the Let's Encrypt Generation Y chain. Some older phones/trust stores
+  reject the latter before the app can load; this is the root cause of the mobile certificate error.
+- Canonical origin: `server/src/config.ts` computes the public origin from `PUBLIC_ORIGIN`, else
+  `<worker>.pages.dev` when `WEB_ORIGIN` is `https://<worker>.<account>.workers.dev`, else `WEB_ORIGIN`.
+  The API allows both the Worker mirror and the canonical origin for state-changing requests. Emailed
+  verify/reset/result/share links use the canonical origin. `web/src/public-origin.ts` makes Result share links
+  canonical when the SPA is opened from the workers.dev mirror.
+- Source: `cloudflare/pages/_worker.js` (Pages advanced mode), `scripts/build-pages.mjs` (copies `web/dist` to
+  `.pages-dist` and adds the worker), package scripts `pages:prepare`, `cf:pages:deploy`, `cf:deploy:all`.
+- Live verification 2026-12-26: Pages TLS authorised (TLS 1.3), `/` and SPA routes 200, `/api/ping` proxied,
+  signup + attempt start through Pages and Worker via `live-check`, test users removed; CORS allows Pages,
+  Worker and Render self, rejects unknown origins. A local production-mode run confirmed the emailed link uses
+  `https://lektor-edu.pages.dev/verify?...`.
+- If an affected device still cannot open the Pages URL, use the Render host `https://lektor-api-5uoj.onrender.com/`;
+  if that also fails, the device/network is the issue.
 
 ## Mobile TLS note and fallback host (2026-12-21)
 

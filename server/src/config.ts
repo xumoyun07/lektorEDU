@@ -40,16 +40,20 @@ function originSet(base: string): string[] {
   return [...list];
 }
 
-const webOrigin = process.env.WEB_ORIGIN ?? 'http://localhost:5173';
-const publicOrigin = process.env.PUBLIC_ORIGIN ?? pagesTwin(webOrigin) ?? webOrigin;
+const trimSlash = (origin: string) => origin.replace(/\/+$/, '');
+const webOrigin = trimSlash(process.env.WEB_ORIGIN ?? 'http://localhost:5173');
+const publicOrigin = trimSlash(process.env.PUBLIC_ORIGIN || pagesTwin(webOrigin) || webOrigin);
 
 export const config = {
   port: Number(process.env.PORT ?? 5555),
   databaseUrl: process.env.DATABASE_URL ?? 'postgres://postgres:pw@localhost:55432/lektor',
   webOrigin,
   publicOrigin,
-  // accept the Workers mirror and the canonical Pages host (plus their localhost twins)
-  get webOrigins(): string[] { return [...new Set([...originSet(this.webOrigin), ...originSet(this.publicOrigin)])]; },
+  // accept the Workers mirror, its Pages twin and the canonical origin (plus localhost twins)
+  get webOrigins(): string[] {
+    const twin = pagesTwin(this.webOrigin);
+    return [...new Set([...originSet(this.webOrigin), ...(twin ? originSet(twin) : []), ...originSet(this.publicOrigin)])];
+  },
   dataDir: path.resolve(process.cwd(), '.data'),
   sessionTtlMs: 30 * 24 * 60 * 60 * 1000,
   sessionCookie: 'lektor_session',

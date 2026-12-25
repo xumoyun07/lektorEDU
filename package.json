@@ -15,8 +15,10 @@
     "cf:dev": "wrangler dev",
     "cf:whoami": "wrangler whoami",
     "db:schema": "node scripts/apply-schema.mjs",
-    "cf:pages:dev": "wrangler pages dev web/dist --port 8788",
-    "cf:pages:deploy": "wrangler pages deploy web/dist --project-name lektor-edu --branch main"
+    "cf:pages:dev": "npm run pages:prepare && wrangler pages dev .pages-dist --port 8788",
+    "cf:pages:deploy": "npm run build && npm run pages:prepare && wrangler pages deploy .pages-dist --project-name lektor-edu --branch main",
+    "pages:prepare": "node scripts/build-pages.mjs",
+    "cf:deploy:all": "npm run build && npm run pages:prepare && wrangler deploy && wrangler pages deploy .pages-dist --project-name lektor-edu --branch main"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.2",

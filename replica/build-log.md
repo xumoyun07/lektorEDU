@@ -413,3 +413,24 @@ Cloudflare Worker Free (static SPA + /api proxy + 10-minute cron keep-warm) -> R
 - New tests/nits-check.mjs (11/11) and dark screenshots in replica/balash-audit/after/.
 - Verified: tsc 0; smoke, auth 22, retention 7, new-kinds 12, robustness 7, llm-stub 10, pwa-a11y 15/15,
   nits 11/11; build 397.07 KB (121.14 gzip).
+## M24 - canonical Cloudflare Pages host with a compatible certificate (2026-12-26)
+
+- Problem: `*.workers.dev` presents Let's Encrypt Generation Y (YE1 -> Root YE -> ISRG Root X2 -> ISRG Root X1);
+  some older phones/trust stores reject it before the app loads. `pages.dev` and `onrender.com` use Google Trust
+  Services -> GTS Root R4 -> GlobalSign Root CA, a chain older clients accept.
+- Added Pages project `lektor-edu` at https://lektor-edu.pages.dev. `cloudflare/pages/_worker.js` serves the SPA
+  with an index.html fallback for client routes and proxies `/api/*` to the Render API; `scripts/build-pages.mjs`
+  builds `.pages-dist` by copying `web/dist` and adding the worker. The Workers mirror never ships `_worker.js`.
+- Server: canonical origin is `PUBLIC_ORIGIN` or the `<worker>.pages.dev` twin of a workers.dev `WEB_ORIGIN`.
+  CORS allows the Worker mirror, its Pages twin and the canonical origin; verify/reset/result/share email links use
+  the canonical origin. Client Result share links use `web/src/public-origin.ts` for the same canonicalization.
+- Verification: local Pages dev full signup/session/SPA routes through a local API; local production-mode API
+  tested CORS (Pages 401, Worker 401, evil 403) and generated a Pages-hosted verification link. tsc 0; smoke,
+  auth 22, retention 7, new-kinds 12, robustness 7, llm-stub 10, UI and nits checks green; build 397.18 KB
+  (121.22 KB gzip).
+- Live: Pages certificate accepted (TLS 1.3), `/` and SPA routes 200, `/api/ping` 200; Pages `live-check` and
+  Worker-mirror `live-check` both completed signup + attempt start and removed their Neon test users; CORS
+  matrix corrected after Render auto-deployed. Worker mirror redeployed (version
+  03527d4f-8d1c-4aef-a631-8e504111e11f) with the canonical share links.
+- Refs: cfcc60d; deploy notes updated with the Pages topology and commands; `cf:pages:deploy`, `cf:deploy:all`
+  added; live scripts default to Pages and accept `LIVE_APP_URL`.

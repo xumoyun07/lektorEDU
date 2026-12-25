@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 const require = createRequire('Z:/training/fitbod-clone/package.json');
 const { chromium } = require('playwright');
-const app = 'https://lektor-edu.oilaviy-gazna.workers.dev';
+const app = 'https://lektor-edu.pages.dev';
 const out = 'Z:/training/det-clone/replica/balash-audit/after';
 const b = await chromium.launch();
 const d = await b.newContext({ viewport: { width: 1440, height: 1000 } });

@@ -19,3 +19,4 @@ replica/diffs/
 .wrangler
 .cf-dry
 .neon
+.pages-dist
